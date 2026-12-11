@@ -3,7 +3,7 @@ import { Trash2, Pencil } from 'lucide-react';
 import api from '../lib/api';
 import ImagemComFallback from './ImagemComFallback';
 import SeletorDeImagem from './SeletorDeImagem';
-import { formatarDuracao, formatarPreco } from '../lib/formatar';
+import { formatarDuracao, formatarPrecoDoServico } from '../lib/formatar';
 
 export default function ServicosTab() {
     const [servicos, setServicos] = useState([]);
@@ -11,6 +11,8 @@ export default function ServicosTab() {
     const [duracao, setDuracao] = useState('');
     const [preco, setPreco] = useState('');
     const [podeAtravessarIntervalo, setPodeAtravessarIntervalo] = useState(false);
+    const [requerConfirmacao, setRequerConfirmacao] = useState(false);
+    const [precoAPartirDe, setPrecoAPartirDe] = useState(false);
     const [erro, setErro] = useState(null);
     const [servicoEmEdicao, setServicoEmEdicao] = useState(null);
     const [arquivoImagem, setArquivoImagem] = useState(null);
@@ -28,6 +30,8 @@ export default function ServicosTab() {
     function limparFormulario() {
         setNome(''); setDuracao(''); setPreco('');
         setPodeAtravessarIntervalo(false);
+        setRequerConfirmacao(false);
+        setPrecoAPartirDe(false);
         setServicoEmEdicao(null);
         setArquivoImagem(null);
         setChaveSeletor(chave => chave + 1);
@@ -40,6 +44,8 @@ export default function ServicosTab() {
         setDuracao(String(servico.duracao_em_minutos));
         setPreco(String(servico.preco));
         setPodeAtravessarIntervalo(Boolean(servico.pode_atravessar_intervalo));
+        setRequerConfirmacao(Boolean(servico.requer_confirmacao));
+        setPrecoAPartirDe(Boolean(servico.preco_a_partir_de));
         setArquivoImagem(null);
         setChaveSeletor(chave => chave + 1);
         setErro(null);
@@ -55,6 +61,8 @@ export default function ServicosTab() {
             duracao_em_minutos: Number(duracao),
             preco: Number(preco),
             pode_atravessar_intervalo: podeAtravessarIntervalo,
+            requer_confirmacao: requerConfirmacao,
+            preco_a_partir_de: precoAPartirDe,
         };
 
         let servicoSalvo;
@@ -133,20 +141,26 @@ export default function ServicosTab() {
                     />
                 </div>
 
-                <label className="flex items-start gap-3 py-1 cursor-pointer">
-                    <input
-                        type="checkbox"
-                        checked={podeAtravessarIntervalo}
-                        onChange={e => setPodeAtravessarIntervalo(e.target.checked)}
-                        className="mt-0.5 size-5 shrink-0 accent-acento"
-                    />
-                    <span>
-                        <span className="block text-base font-medium text-texto">Pode atravessar o intervalo</span>
-                        <span className="block text-sm text-texto-2 mt-0.5">
-                            Para serviços longos, como tranças: podem passar por cima do horário de almoço, só não começam dentro dele.
-                        </span>
-                    </span>
-                </label>
+                <Opcao
+                    marcada={podeAtravessarIntervalo}
+                    onMudar={setPodeAtravessarIntervalo}
+                    titulo="Pode atravessar o intervalo"
+                    descricao="Para serviços longos, como tranças: podem passar por cima do horário de almoço, só não começam dentro dele."
+                />
+
+                <Opcao
+                    marcada={precoAPartirDe}
+                    onMudar={setPrecoAPartirDe}
+                    titulo="Preço “a partir de”"
+                    descricao="Quando o valor final depende da cliente (comprimento ou volume do cabelo, por exemplo). A vitrine mostra “a partir de” antes do preço."
+                />
+
+                <Opcao
+                    marcada={requerConfirmacao}
+                    onMudar={setRequerConfirmacao}
+                    titulo="Precisa da minha confirmação"
+                    descricao="A cliente pede o horário e ele fica guardado. Você confirma ou recusa na Agenda. Os outros serviços continuam confirmados na hora."
+                />
 
                 {duracaoMudou && (
                     <p className="text-sm text-aviso bg-aviso/12 rounded-xl px-3.5 py-2.5">
@@ -178,8 +192,9 @@ export default function ServicosTab() {
                             <div className="min-w-0">
                                 <p className="font-semibold text-texto text-base truncate">{servico.nome}</p>
                                 <p className="text-sm text-texto-2 mt-0.5">
-                                    {formatarDuracao(servico.duracao_em_minutos)} · {formatarPreco(servico.preco)}
+                                    {formatarDuracao(servico.duracao_em_minutos)} · {formatarPrecoDoServico(servico)}
                                     {servico.pode_atravessar_intervalo && ' · atravessa o intervalo'}
+                                    {servico.requer_confirmacao && ' · você confirma'}
                                 </p>
                             </div>
                         </div>
@@ -196,5 +211,22 @@ export default function ServicosTab() {
                 {servicos.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum serviço cadastrado ainda.</p>}
             </div>
         </div>
+    );
+}
+
+function Opcao({ marcada, onMudar, titulo, descricao }) {
+    return (
+        <label className="flex items-start gap-3 py-1 cursor-pointer">
+            <input
+                type="checkbox"
+                checked={marcada}
+                onChange={e => onMudar(e.target.checked)}
+                className="mt-0.5 size-5 shrink-0 accent-acento"
+            />
+            <span>
+                <span className="block text-base font-medium text-texto">{titulo}</span>
+                <span className="block text-sm text-texto-2 mt-0.5">{descricao}</span>
+            </span>
+        </label>
     );
 }

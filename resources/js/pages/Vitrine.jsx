@@ -1,10 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarCheck, Check, Clock, LayoutDashboard, LogIn, MapPin, Phone } from 'lucide-react';
+import { CalendarCheck, Check, Clock, Hourglass, LayoutDashboard, LogIn, MapPin, Phone } from 'lucide-react';
 import api from '../lib/api';
 import ImagemComFallback from '../components/ImagemComFallback';
 import ImagemAmpliavel from '../components/ImagemAmpliavel';
-import { formatarDataPorExtenso, formatarDuracao, formatarPreco, proximosDias } from '../lib/formatar';
+import {
+    descreverDiasDeFuncionamento,
+    formatarDataPorExtenso,
+    formatarDuracao,
+    formatarPrecoDoServico,
+    proximosDias,
+} from '../lib/formatar';
 import { lerPendente, limparPendente, salvarPendente } from '../lib/agendamentoPendente';
 
 const DIAS = proximosDias(21);
@@ -56,6 +62,12 @@ export default function Vitrine() {
     }, [estabelecimento]);
 
     const servico = estabelecimento?.servicos.find(s => s.id === servicoId) ?? null;
+
+    // Só os dias em que o estabelecimento atende (sem a informação, todos)
+    const diasDeAtendimento = useMemo(
+        () => DIAS.filter(dia => estabelecimento?.dias_de_funcionamento?.includes(dia.diaDaSemana) ?? true),
+        [estabelecimento]
+    );
 
     const profissionaisDoServico = useMemo(
         () => (estabelecimento && servicoId
@@ -150,12 +162,16 @@ export default function Vitrine() {
 
         setEnviando(true);
         try {
-            await api.post('/api/agendamentos', {
+            const response = await api.post('/api/agendamentos', {
                 servico_id: servicoId,
                 profissional_id: profissionalId,
                 inicio: `${data} ${horarioEscolhido}:00`,
             });
-            navigate('/app/minha-conta', { state: { feedback: 'Horário confirmado! Te esperamos.' } });
+            // Quem decide se o horário já está confirmado é o servidor, pelo cadastro do serviço
+            const feedback = response.data?.status === 'pendente'
+                ? 'Pedido enviado! Seu horário fica guardado até a confirmação.'
+                : 'Horário confirmado! Te esperamos.';
+            navigate('/app/minha-conta', { state: { feedback } });
         } catch (error) {
             const status = error.response?.status;
 
@@ -213,7 +229,9 @@ export default function Vitrine() {
                         {estabelecimento.hora_abertura && (
                             <p className="flex items-center justify-center gap-1.5">
                                 <Clock size={16} className="shrink-0" />
-                                <span>Atendimento das {estabelecimento.hora_abertura} às {estabelecimento.hora_fechamento}</span>
+                                <span>
+                                    {descreverDiasDeFuncionamento(estabelecimento.dias_de_funcionamento)}, das {estabelecimento.hora_abertura} às {estabelecimento.hora_fechamento}
+                                </span>
                             </p>
                         )}
                         {estabelecimento.telefone && (
@@ -263,7 +281,7 @@ export default function Vitrine() {
                     <section className="surgir mt-10" aria-labelledby="titulo-dia">
                         <Etapa numero={etapaDoDia} id="titulo-dia">Escolha o dia</Etapa>
                         <div className="flex gap-2 overflow-x-auto py-1 -my-1 pb-3 -mx-4 px-4 scroll-px-4 snap-x [scrollbar-width:none]">
-                            {DIAS.map(dia => {
+                            {diasDeAtendimento.map(dia => {
                                 const ativo = dia.valor === data;
                                 return (
                                     <button
@@ -328,15 +346,22 @@ export default function Vitrine() {
                             {formatarDataPorExtenso(data)}, às {horarioEscolhido}
                         </p>
                         <p className="text-sm text-texto-2 mt-1">
-                            {formatarDuracao(servico.duracao_em_minutos)} · {formatarPreco(servico.preco)}
+                            {formatarDuracao(servico.duracao_em_minutos)} · {formatarPrecoDoServico(servico)}
                         </p>
+
+                        {servico.requer_confirmacao && (
+                            <p className="text-sm text-texto-2 mt-3 flex gap-2">
+                                <Hourglass size={16} className="shrink-0 mt-0.5 text-acento" />
+                                <span>Este serviço depende de avaliação: seu horário fica guardado e a profissional confirma em seguida.</span>
+                            </p>
+                        )}
 
                         <button
                             onClick={confirmar}
                             disabled={enviando || conta === undefined}
                             className="btn btn-primario w-full min-h-[3.125rem] mt-5"
                         >
-                            {enviando ? 'Agendando…' : conta ? 'Confirmar agendamento' : 'Entrar para confirmar'}
+                            {textoDoBotao({ enviando, conta, pedido: servico.requer_confirmacao })}
                         </button>
 
                         {conta === null && (
@@ -357,6 +382,12 @@ export default function Vitrine() {
             </div>
         </div>
     );
+}
+
+function textoDoBotao({ enviando, conta, pedido }) {
+    if (enviando) return pedido ? 'Enviando…' : 'Agendando…';
+    if (!conta) return pedido ? 'Entrar para pedir o horário' : 'Entrar para confirmar';
+    return pedido ? 'Pedir este horário' : 'Confirmar agendamento';
 }
 
 function AcessoDaConta({ conta }) {
@@ -421,8 +452,13 @@ function CartaoDeServico({ servico, selecionado, onEscolher }) {
             <div className="min-w-0 flex-1">
                 <p className="font-semibold text-texto text-[1.0625rem] leading-snug">{servico.nome}</p>
                 <p className="text-sm text-texto-2 mt-1">
-                    {formatarDuracao(servico.duracao_em_minutos)} · {formatarPreco(servico.preco)}
+                    {formatarDuracao(servico.duracao_em_minutos)} · {formatarPrecoDoServico(servico)}
                 </p>
+                {servico.requer_confirmacao && (
+                    <p className="text-xs font-medium text-acento mt-1 flex items-center gap-1">
+                        <Hourglass size={12} className="shrink-0" /> Horário sob confirmação
+                    </p>
+                )}
             </div>
 
             <span

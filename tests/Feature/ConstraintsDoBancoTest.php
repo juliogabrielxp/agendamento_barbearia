@@ -47,7 +47,7 @@ class ConstraintsDoBancoTest extends TestCase
     {
         return [
             // M1: agendamentos
-            'C1 status fora da lista' => ["UPDATE agendamentos SET status = 'pendente'", self::CHECK_VIOLADA],
+            'C1 status fora da lista' => ["UPDATE agendamentos SET status = 'remarcado'", self::CHECK_VIOLADA],
             'agendamento com duração zero' => ['UPDATE agendamentos SET duracao_em_minutos = 0', self::CHECK_VIOLADA],
             'agendamento com preço negativo' => ['UPDATE agendamentos SET preco = -1', self::CHECK_VIOLADA],
             // M2: serviços e profissionais
@@ -65,6 +65,9 @@ class ConstraintsDoBancoTest extends TestCase
             'C6 estabelecimento sem nome' => ["UPDATE estabelecimentos SET nome = ''", self::CHECK_VIOLADA],
             'C8 domínio com maiúscula' => ["UPDATE estabelecimentos SET dominio = 'Trancas.test'", self::CHECK_VIOLADA],
             'C8 domínio com espaço' => ["UPDATE estabelecimentos SET dominio = 'tran cas.test'", self::CHECK_VIOLADA],
+            'dias de funcionamento vazio' => ["UPDATE estabelecimentos SET dias_de_funcionamento = '[]'", self::CHECK_VIOLADA],
+            'dia da semana inexistente' => ["UPDATE estabelecimentos SET dias_de_funcionamento = '[1,8]'", self::CHECK_VIOLADA],
+            'dias fora do formato JSON' => ["UPDATE estabelecimentos SET dias_de_funcionamento = 'seg,ter'", self::CHECK_VIOLADA],
             // M4: contas
             'C6 cliente sem nome' => ["UPDATE clientes SET nome = ''", self::CHECK_VIOLADA],
             'C6 usuário sem nome' => ["UPDATE users SET nome = ''", self::CHECK_VIOLADA],

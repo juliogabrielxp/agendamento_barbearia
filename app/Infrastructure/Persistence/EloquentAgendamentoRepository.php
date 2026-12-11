@@ -42,7 +42,7 @@ class EloquentAgendamentoRepository implements AgendamentoRepositoryInterface
 
         $registros = AgendamentoModel::query()
             ->where('profissional_id', $profissionalId)
-            ->where('status', '!=', 'cancelado') // cancelado libera o horário
+            ->where('status', '!=', 'cancelado') // cancelado libera o horário; pendente segura
             ->whereBetween('inicio', [$inicioDoDia, $fimDoDia])
             ->get();
 
@@ -67,6 +67,7 @@ class EloquentAgendamentoRepository implements AgendamentoRepositoryInterface
             'inicio' => $agendamento->inicio(),
             'duracao_em_minutos' => $agendamento->duracaoEmMinutos(),
             'preco' => $agendamento->preco(),
+            'status' => $agendamento->status(),
         ]);
     }
 

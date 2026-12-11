@@ -35,9 +35,11 @@ final class NotificarDonoSobreNovoAgendamento
 
             $this->notificador->enviarParaUsuario(
                 $donoId,
-                'Novo agendamento',
+                $evento->pendente ? 'Pedido de horário para confirmar' : 'Novo agendamento',
                 sprintf(
-                    '%s agendou %s com %s, %s às %s.',
+                    $evento->pendente
+                        ? '%s pediu %s com %s, %s às %s. Confirme ou recuse no painel.'
+                        : '%s agendou %s com %s, %s às %s.',
                     $cliente?->nome ?? 'Um cliente',
                     $servico?->nome ?? 'um serviço',
                     $profissional->nome,

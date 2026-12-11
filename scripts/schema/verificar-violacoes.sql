@@ -3,7 +3,7 @@
 SELECT 'N1 estabelecimentos.user_id NOT NULL' AS regra, COUNT(*) AS violacoes FROM estabelecimentos WHERE user_id IS NULL
 UNION ALL SELECT 'N2 clientes.user_id NOT NULL', COUNT(*) FROM clientes WHERE user_id IS NULL
 UNION ALL SELECT 'N3 estabelecimentos.dominio NOT NULL', COUNT(*) FROM estabelecimentos WHERE dominio IS NULL
-UNION ALL SELECT 'C1 agendamentos.status IN (confirmado,concluido,cancelado)', COUNT(*) FROM agendamentos WHERE status NOT IN ('confirmado', 'concluido', 'cancelado')
+UNION ALL SELECT 'C1 agendamentos.status IN (pendente,confirmado,concluido,cancelado)', COUNT(*) FROM agendamentos WHERE status NOT IN ('pendente', 'confirmado', 'concluido', 'cancelado')
 UNION ALL SELECT 'C2 servicos.duracao_em_minutos >= 1', COUNT(*) FROM servicos WHERE duracao_em_minutos < 1
 UNION ALL SELECT 'C3 servicos.preco >= 0', COUNT(*) FROM servicos WHERE preco < 0
 UNION ALL SELECT 'C4 estabelecimentos.hora_fechamento > hora_abertura', COUNT(*) FROM estabelecimentos WHERE hora_fechamento <= hora_abertura

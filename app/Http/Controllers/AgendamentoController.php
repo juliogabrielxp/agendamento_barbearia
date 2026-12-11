@@ -47,7 +47,7 @@ final class AgendamentoController extends Controller
             return response()->json(['erro' => AgendamentoInvalidoException::profissionalInexistente()->getMessage()], 422);
         }
 
-        // A duração e a regra do intervalo sempre vêm do cadastro do serviço, nunca do cliente
+        // A duração, a regra do intervalo e a confirmação manual sempre vêm do cadastro do serviço, nunca do cliente
         $input = new AgendarHorarioInput(
             profissionalId: $dados['profissional_id'],
             clienteId: $cliente->id,
@@ -55,11 +55,12 @@ final class AgendamentoController extends Controller
             duracaoEmMinutos: $servico->duracao_em_minutos,
             preco: (string) $servico->preco,
             inicio: new DateTimeImmutable($dados['inicio']),
-            podeAtravessarIntervalo: $servico->pode_atravessar_intervalo
+            podeAtravessarIntervalo: $servico->pode_atravessar_intervalo,
+            requerConfirmacao: $servico->requer_confirmacao
         );
 
         try {
-            $this->useCase->executar($input);
+            $agendamento = $this->useCase->executar($input);
         } catch (ConflitoDeHorarioException $e) {
             return response()->json(['erro' => $e->getMessage()], 409);
         } catch (AgendamentoInvalidoException $e) {
@@ -71,8 +72,14 @@ final class AgendamentoController extends Controller
             servicoId: $dados['servico_id'],
             clienteId: $cliente->id,
             inicio: $input->inicio->format('Y-m-d H:i:s'),
+            pendente: $agendamento->estaPendente(),
         );
 
-        return response()->json(['mensagem' => 'Agendamento realizado com sucesso'], 201);
+        return response()->json([
+            'mensagem' => $agendamento->estaPendente()
+                ? 'Pedido enviado. O horário fica guardado até a confirmação.'
+                : 'Agendamento realizado com sucesso',
+            'status' => $agendamento->status(),
+        ], 201);
     }
 }

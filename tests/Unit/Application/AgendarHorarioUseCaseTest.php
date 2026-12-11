@@ -10,6 +10,7 @@ use App\Domain\Agendamento;
 use App\Domain\Contracts\AgendamentoRepositoryInterface;
 use App\Domain\Contracts\RelogioInterface;
 use App\Domain\Contracts\TransacaoInterface;
+use App\Domain\Exceptions\AgendamentoInvalidoException;
 use App\Domain\Exceptions\ConflitoDeHorarioException;
 use App\Domain\Expediente;
 use DateTimeImmutable;
@@ -68,7 +69,50 @@ class AgendarHorarioUseCaseTest extends TestCase
         $useCase->executar($this->input('2026-08-10 10:15')); // conflita
     }
 
-    private function repositorioQueRegistra(array $agendamentosDoDia): AgendamentoRepositoryInterface
+    public function test_servico_com_confirmacao_manual_grava_o_agendamento_como_pendente(): void
+    {
+        $repositorio = $this->repositorioQueRegistra(agendamentosDoDia: []);
+
+        $repositorio->expects($this->once())
+            ->method('salvar')
+            ->with($this->callback(fn (Agendamento $agendamento) => $agendamento->status() === 'pendente'));
+
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado());
+
+        $agendamento = $useCase->executar($this->input('2026-08-10 10:00', requerConfirmacao: true));
+
+        $this->assertTrue($agendamento->estaPendente());
+    }
+
+    public function test_servico_comum_continua_nascendo_confirmado(): void
+    {
+        $repositorio = $this->repositorioQueRegistra(agendamentosDoDia: []);
+
+        $repositorio->expects($this->once())
+            ->method('salvar')
+            ->with($this->callback(fn (Agendamento $agendamento) => $agendamento->status() === 'confirmado'));
+
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado());
+
+        $this->assertSame('confirmado', $useCase->executar($this->input('2026-08-10 10:00'))->status());
+    }
+
+    public function test_nao_agenda_em_dia_que_o_estabelecimento_nao_abre(): void
+    {
+        $segundaASabado = new Expediente('08:00', '19:00', diasDeFuncionamento: [1, 2, 3, 4, 5, 6]);
+        $repositorio = $this->repositorioQueRegistra(agendamentosDoDia: [], expediente: $segundaASabado);
+
+        $repositorio->expects($this->never())->method('salvar');
+
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado());
+
+        $this->expectException(AgendamentoInvalidoException::class);
+        $this->expectExceptionMessage('não atende nesse dia');
+
+        $useCase->executar($this->input('2026-08-09 10:00')); // domingo
+    }
+
+    private function repositorioQueRegistra(array $agendamentosDoDia, ?Expediente $expediente = null): AgendamentoRepositoryInterface
     {
         $repositorio = $this->createMock(AgendamentoRepositoryInterface::class);
 
@@ -80,7 +124,7 @@ class AgendarHorarioUseCaseTest extends TestCase
             });
 
         // Regras do estabelecimento satisfeitas: o foco destes testes é o conflito
-        $repositorio->method('buscarExpedienteDoProfissional')->willReturn(new Expediente('08:00', '19:00'));
+        $repositorio->method('buscarExpedienteDoProfissional')->willReturn($expediente ?? new Expediente('08:00', '19:00'));
         $repositorio->method('profissionalRealizaServico')->willReturn(true);
 
         $repositorio->method('buscarPorProfissionalEData')
@@ -121,7 +165,7 @@ class AgendarHorarioUseCaseTest extends TestCase
         };
     }
 
-    private function input(string $inicio): AgendarHorarioInput
+    private function input(string $inicio, bool $requerConfirmacao = false): AgendarHorarioInput
     {
         return new AgendarHorarioInput(
             profissionalId: 1,
@@ -129,7 +173,8 @@ class AgendarHorarioUseCaseTest extends TestCase
             servicoId: 1,
             duracaoEmMinutos: 30,
             preco: '40.00',
-            inicio: new DateTimeImmutable($inicio)
+            inicio: new DateTimeImmutable($inicio),
+            requerConfirmacao: $requerConfirmacao
         );
     }
 }

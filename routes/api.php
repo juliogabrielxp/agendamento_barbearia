@@ -37,6 +37,8 @@ Route::middleware(['auth:sanctum', 'estabelecimento'])->group(function () {
 
     Route::get('/agenda', [AgendaController::class, 'index']);
 
+    Route::get('/agenda/pendentes', [AgendaController::class, 'pendentes']);
+
     Route::get('/configuracao-estabelecimento', [EstabelecimentoConfiguracaoController::class, 'show']);
 
     Route::put('/configuracao-estabelecimento', [EstabelecimentoConfiguracaoController::class, 'update']);

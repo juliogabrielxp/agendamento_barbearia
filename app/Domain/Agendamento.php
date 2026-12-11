@@ -16,6 +16,7 @@ class Agendamento
         private readonly DateTimeImmutable $inicio,
         private readonly int $duracaoEmMinutos,
         private readonly ?int $id = null,
+        // pendente (aguardando a dona) | confirmado | concluido | cancelado
         private string $status = 'confirmado',
         // Preço do serviço no momento da reserva ("250.00"); null em agendamento só calculado
         private readonly ?string $preco = null,
@@ -75,10 +76,32 @@ class Agendamento
         return $this->inicio < $outro->fim() && $this->fim() > $outro->inicio;
     }
 
+    /**
+     * Pedido de horário em serviço que a dona confirma à mão: já segura o horário na
+     * agenda, mas só vira atendimento marcado depois que ela confirmar.
+     */
+    public function estaPendente(): bool
+    {
+        return $this->status === 'pendente';
+    }
+
+    public function confirmar(): void
+    {
+        if (! $this->estaPendente()) {
+            throw new DomainException('Só um pedido aguardando confirmação pode ser confirmado.');
+        }
+
+        $this->status = 'confirmado';
+    }
+
     public function concluir(): void
     {
         if ($this->status === 'cancelado') {
             throw new DomainException('Não é possível concluir um agendamento cancelado.');
+        }
+
+        if ($this->estaPendente()) {
+            throw new DomainException('Confirme o pedido antes de concluir o atendimento.');
         }
 
         $this->status = 'concluido';

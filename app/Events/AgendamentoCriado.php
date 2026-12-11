@@ -14,7 +14,8 @@ final class AgendamentoCriado
         public readonly int $profissionalId,
         public readonly int $servicoId,
         public readonly int $clienteId,
-        public readonly string $inicio
-    ) {
-    }
+        public readonly string $inicio,
+        // Pedido de serviço com confirmação manual: a dona precisa responder
+        public readonly bool $pendente = false
+    ) {}
 }

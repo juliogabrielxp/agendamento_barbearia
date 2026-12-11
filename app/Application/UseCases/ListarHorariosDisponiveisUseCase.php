@@ -31,6 +31,10 @@ final class ListarHorariosDisponiveisUseCase
     {
         $expediente = $input->expediente;
 
+        if (! $expediente->abreNoDia($input->data)) {
+            return [];
+        }
+
         if (! $this->repositorio->profissionalRealizaServico($input->profissionalId, $input->servicoId)) {
             return [];
         }

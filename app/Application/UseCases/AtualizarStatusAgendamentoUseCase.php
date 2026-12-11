@@ -11,7 +11,8 @@ use InvalidArgumentException;
 
 final class AtualizarStatusAgendamentoUseCase
 {
-    private const ACOES_VALIDAS = ['concluido', 'cancelado'];
+    // "confirmado" aceita um pedido pendente; "cancelado" num pendente é a recusa do pedido
+    private const ACOES_VALIDAS = ['confirmado', 'concluido', 'cancelado'];
 
     public function __construct(
         private readonly AgendamentoRepositoryInterface $repositorio,
@@ -33,9 +34,11 @@ final class AtualizarStatusAgendamentoUseCase
                 throw new DomainException('Agendamento não encontrado.');
             }
 
-            $novoStatus === 'concluido'
-                ? $agendamento->concluir()
-                : $agendamento->cancelar();
+            match ($novoStatus) {
+                'confirmado' => $agendamento->confirmar(),
+                'concluido' => $agendamento->concluir(),
+                'cancelado' => $agendamento->cancelar(),
+            };
 
             $this->repositorio->atualizarStatus($agendamentoId, $agendamento->status());
         });

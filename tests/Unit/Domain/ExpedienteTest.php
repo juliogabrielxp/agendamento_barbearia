@@ -6,6 +6,7 @@ namespace Tests\Unit\Domain;
 
 use App\Domain\Expediente;
 use DateTimeImmutable;
+use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
 class ExpedienteTest extends TestCase
@@ -45,6 +46,44 @@ class ExpedienteTest extends TestCase
         $semIntervalo = new Expediente('09:00', '19:00');
 
         $this->assertFalse($semIntervalo->bloqueadoPeloIntervalo($this->as('12:00'), $this->as('18:00'), false));
+    }
+
+    public function test_sem_dias_informados_abre_todos_os_dias(): void
+    {
+        $semana = new Expediente('09:00', '19:00');
+
+        // 2030-01-13 é domingo
+        $this->assertTrue($semana->abreNoDia(new DateTimeImmutable('2030-01-13')));
+        $this->assertSame([1, 2, 3, 4, 5, 6, 7], $semana->diasDeFuncionamento());
+    }
+
+    public function test_de_segunda_a_sabado_nao_abre_no_domingo(): void
+    {
+        $segundaASabado = new Expediente('08:00', '18:00', diasDeFuncionamento: [1, 2, 3, 4, 5, 6]);
+
+        $this->assertTrue($segundaASabado->abreNoDia(new DateTimeImmutable('2030-01-12 10:00'))); // sábado
+        $this->assertFalse($segundaASabado->abreNoDia(new DateTimeImmutable('2030-01-13 10:00'))); // domingo
+    }
+
+    public function test_devolve_os_dias_em_ordem_e_sem_repeticao(): void
+    {
+        $expediente = new Expediente('08:00', '18:00', diasDeFuncionamento: [6, 1, 3, 1]);
+
+        $this->assertSame([1, 3, 6], $expediente->diasDeFuncionamento());
+    }
+
+    public function test_recusa_dia_da_semana_inexistente(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new Expediente('08:00', '18:00', diasDeFuncionamento: [0, 1]);
+    }
+
+    public function test_recusa_estabelecimento_que_nao_abre_nenhum_dia(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new Expediente('08:00', '18:00', diasDeFuncionamento: []);
     }
 
     private function as(string $hora): DateTimeImmutable

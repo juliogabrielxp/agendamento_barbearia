@@ -43,8 +43,12 @@ class EstabelecimentoPorDominioTest extends TestCase
         $response = $this->noHost('trancas.test')->getJson('/api/estabelecimento')->assertOk();
 
         $this->assertSame(
-            ['nome', 'endereco', 'telefone', 'imagem_url', 'hora_abertura', 'hora_fechamento', 'servicos', 'profissionais'],
+            ['nome', 'endereco', 'telefone', 'imagem_url', 'hora_abertura', 'hora_fechamento', 'dias_de_funcionamento', 'servicos', 'profissionais'],
             array_keys($response->json())
+        );
+        $this->assertSame(
+            ['id', 'nome', 'duracao_em_minutos', 'preco', 'preco_a_partir_de', 'requer_confirmacao', 'imagem_url'],
+            array_keys($response->json('servicos.0'))
         );
         $this->assertStringNotContainsString('dona@studio.com', $response->getContent());
         $this->assertStringNotContainsString('user_id', $response->getContent());

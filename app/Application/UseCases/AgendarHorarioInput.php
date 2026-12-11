@@ -16,6 +16,8 @@ final class AgendarHorarioInput
         // Preço do cadastro do serviço agora: fica gravado no agendamento
         public readonly string $preco,
         public readonly DateTimeImmutable $inicio,
-        public readonly bool $podeAtravessarIntervalo = false
+        public readonly bool $podeAtravessarIntervalo = false,
+        // Serviço que a dona confirma à mão: o agendamento nasce "pendente"
+        public readonly bool $requerConfirmacao = false
     ) {}
 }

@@ -41,11 +41,14 @@ final class EstabelecimentoPublicoController extends Controller
             'imagem_url' => $estabelecimento->imagem_url,
             'hora_abertura' => $horario($estabelecimento->hora_abertura),
             'hora_fechamento' => $horario($estabelecimento->hora_fechamento),
+            'dias_de_funcionamento' => $estabelecimento->expediente()->diasDeFuncionamento(),
             'servicos' => $servicos->map(fn (ServicoModel $servico) => [
                 'id' => $servico->id,
                 'nome' => $servico->nome,
                 'duracao_em_minutos' => $servico->duracao_em_minutos,
                 'preco' => (float) $servico->preco,
+                'preco_a_partir_de' => $servico->preco_a_partir_de,
+                'requer_confirmacao' => $servico->requer_confirmacao,
                 'imagem_url' => $servico->imagem_url,
             ])->values(),
             'profissionais' => $profissionais->map(fn (ProfissionalModel $profissional) => [

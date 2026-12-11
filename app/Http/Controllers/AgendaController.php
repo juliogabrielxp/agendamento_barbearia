@@ -36,10 +36,31 @@ class AgendaController extends Controller
         return response()->json($agendamentos);
     }
 
+    /**
+     * Pedidos que ainda esperam a dona confirmar ou recusar, de qualquer dia futuro.
+     * A agenda é por dia: sem esta lista, um pedido para a semana que vem passaria despercebido.
+     */
+    public function pendentes(Request $request): JsonResponse
+    {
+        $estabelecimento = $this->estabelecimentoDoDono($request);
+        $profissionaisIds = ProfissionalModel::where('estabelecimento_id', $estabelecimento->id)->pluck('id');
+
+        $pendentes = AgendamentoModel::whereIn('profissional_id', $profissionaisIds)
+            ->where('status', 'pendente')
+            ->where('inicio', '>=', now()->format('Y-m-d H:i:s'))
+            ->with(['profissional', 'cliente', 'servico'])
+            ->orderBy('inicio')
+            ->limit(50)
+            ->get();
+
+        return response()->json($pendentes);
+    }
+
     public function atualizarStatus(Request $request, int $id, AtualizarStatusAgendamentoUseCase $useCase): JsonResponse
     {
         $request->validate([
-            'status' => 'required|in:concluido,cancelado',
+            // confirmado: aceita um pedido pendente; cancelado num pendente: recusa o pedido
+            'status' => 'required|in:confirmado,concluido,cancelado',
         ]);
 
         $estabelecimento = $this->estabelecimentoDoDono($request);

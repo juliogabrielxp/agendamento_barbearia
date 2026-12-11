@@ -18,6 +18,11 @@ class AgendamentoInvalidoException extends DomainException
         return new self('O horário escolhido está fora do horário de funcionamento do estabelecimento.');
     }
 
+    public static function diaSemAtendimento(): self
+    {
+        return new self('O estabelecimento não atende nesse dia da semana.');
+    }
+
     public static function noIntervalo(): self
     {
         return new self('O horário escolhido cruza o intervalo do estabelecimento.');
