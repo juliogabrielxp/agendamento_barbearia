@@ -2,6 +2,45 @@ export function formatarPreco(valor) {
     return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+// Serviço cujo valor depende de avaliação (ex.: cabelo longo) mostra o preço mínimo
+export function formatarPrecoDoServico(servico) {
+    const preco = formatarPreco(servico.preco);
+    return servico.preco_a_partir_de ? `a partir de ${preco}` : preco;
+}
+
+// Dias no padrão ISO-8601, como a API manda: 1 = segunda ... 7 = domingo
+export const DIAS_DA_SEMANA = [
+    { valor: 1, curto: 'Seg', longo: 'segunda' },
+    { valor: 2, curto: 'Ter', longo: 'terça' },
+    { valor: 3, curto: 'Qua', longo: 'quarta' },
+    { valor: 4, curto: 'Qui', longo: 'quinta' },
+    { valor: 5, curto: 'Sex', longo: 'sexta' },
+    { valor: 6, curto: 'Sáb', longo: 'sábado' },
+    { valor: 7, curto: 'Dom', longo: 'domingo' },
+];
+
+// Date.getDay() conta domingo como 0; a API usa 7
+export function diaDaSemanaIso(data) {
+    return data.getDay() === 0 ? 7 : data.getDay();
+}
+
+// [1..6] -> "De segunda a sábado"; [1, 3, 5] -> "Segunda, quarta e sexta"
+export function descreverDiasDeFuncionamento(dias = []) {
+    const ordenados = [...dias].sort((a, b) => a - b);
+    if (ordenados.length === 7) return 'Todos os dias';
+
+    const nomes = ordenados.map(dia => DIAS_DA_SEMANA[dia - 1].longo);
+    const seguidos = ordenados.length > 2 && ordenados.every((dia, i) => i === 0 || dia === ordenados[i - 1] + 1);
+
+    const texto = seguidos
+        ? `de ${nomes[0]} a ${nomes[nomes.length - 1]}`
+        : nomes.length === 1
+            ? nomes[0]
+            : `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`;
+
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 export function formatarDuracao(minutos) {
     const horas = Math.floor(minutos / 60);
     const resto = minutos % 60;
@@ -25,6 +64,7 @@ export function proximosDias(quantidade) {
         const dia = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + i);
         return {
             valor: dataLocal(dia),
+            diaDaSemana: diaDaSemanaIso(dia),
             semana: i === 0 ? 'Hoje' : dia.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
             dia: dia.getDate(),
             mes: dia.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''),

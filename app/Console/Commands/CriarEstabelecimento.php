@@ -10,6 +10,7 @@ use App\Infrastructure\Persistence\Eloquent\UserModel;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 /**
  * Cadastro de um estabelecimento novo: só por aqui, porque não existe tela pública
@@ -24,7 +25,8 @@ final class CriarEstabelecimento extends Command
         {--email= : E-mail de login da dona}
         {--profissional= : Nome da profissional que atende}
         {--telefone= : Telefone de contato}
-        {--endereco= : Endereço}';
+        {--endereco= : Endereço}
+        {--tema=padrao : Visual do site, uma das chaves de config/temas.php}';
 
     protected $description = 'Cria um estabelecimento com a conta de acesso da dona e a profissional que atende';
 
@@ -37,6 +39,7 @@ final class CriarEstabelecimento extends Command
             'profissional' => $this->option('profissional') ?? $this->ask('Nome da profissional que atende'),
             'telefone' => $this->option('telefone') ?? $this->ask('Telefone de contato'),
             'endereco' => $this->option('endereco') ?? $this->ask('Endereço'),
+            'tema' => $this->option('tema'),
         ];
 
         $senha = $this->secret('Senha de acesso da dona (mínimo 8 caracteres)');
@@ -51,6 +54,7 @@ final class CriarEstabelecimento extends Command
             'telefone' => 'required|string|max:20',
             'endereco' => 'required|string|max:255',
             'senha' => 'required|string|min:8|confirmed',
+            'tema' => ['required', Rule::in(array_keys(config('temas')))],
         ], [], [
             'dominio' => 'domínio',
             'email' => 'e-mail',
@@ -80,6 +84,7 @@ final class CriarEstabelecimento extends Command
                 'email' => $dados['email'],
                 'telefone' => $dados['telefone'],
                 'endereco' => $dados['endereco'],
+                'tema' => $dados['tema'],
             ]);
 
             ProfissionalModel::create([

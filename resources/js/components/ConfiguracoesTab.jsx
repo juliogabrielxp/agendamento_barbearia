@@ -3,10 +3,13 @@ import api from '../lib/api';
 import LogoutButton from './LogoutButton';
 import SeletorDeImagem from './SeletorDeImagem';
 import AtivarNotificacoes from './AtivarNotificacoes';
+import { DIAS_DA_SEMANA } from '../lib/formatar';
 
 export default function ConfiguracoesTab() {
     const [form, setForm] = useState({ nome: '', telefone: '', email: '', endereco: '' });
     const [horario, setHorario] = useState({ hora_abertura: '', hora_fechamento: '', intervalo_inicio: '', intervalo_fim: '' });
+    // ISO-8601: 1 = segunda ... 7 = domingo
+    const [dias, setDias] = useState([1, 2, 3, 4, 5, 6, 7]);
     const [carregando, setCarregando] = useState(true);
     const [salvando, setSalvando] = useState(false);
     const [salvandoHorario, setSalvandoHorario] = useState(false);
@@ -34,6 +37,7 @@ export default function ConfiguracoesTab() {
                 intervalo_inicio: (configResponse.data.intervalo_inicio ?? '').slice(0, 5),
                 intervalo_fim: (configResponse.data.intervalo_fim ?? '').slice(0, 5),
             });
+            setDias(configResponse.data.dias_de_funcionamento ?? [1, 2, 3, 4, 5, 6, 7]);
         }).finally(() => setCarregando(false));
     }, []);
 
@@ -74,6 +78,11 @@ export default function ConfiguracoesTab() {
         }
     }
 
+    function alternarDia(dia) {
+        setDias(atuais => (atuais.includes(dia) ? atuais.filter(d => d !== dia) : [...atuais, dia].sort((a, b) => a - b)));
+        setSucessoHorario(false);
+    }
+
     async function handleSubmitHorario(e) {
         e.preventDefault();
         setSalvandoHorario(true);
@@ -85,6 +94,7 @@ export default function ConfiguracoesTab() {
             hora_fechamento: horario.hora_fechamento,
             intervalo_inicio: horario.intervalo_inicio || null,
             intervalo_fim: horario.intervalo_fim || null,
+            dias_de_funcionamento: dias,
         };
 
         try {
@@ -187,6 +197,30 @@ export default function ConfiguracoesTab() {
                 <h2 className="titulo mb-4">Horário de funcionamento</h2>
 
                 <form onSubmit={handleSubmitHorario} className="cartao p-4 space-y-4">
+                    <fieldset>
+                        <legend className="rotulo">Dias de atendimento</legend>
+                        <div className="flex flex-wrap gap-2">
+                            {DIAS_DA_SEMANA.map(dia => {
+                                const ativo = dias.includes(dia.valor);
+                                return (
+                                    <button
+                                        key={dia.valor}
+                                        type="button"
+                                        onClick={() => alternarDia(dia.valor)}
+                                        aria-pressed={ativo}
+                                        aria-label={dia.longo}
+                                        className={`min-h-11 min-w-12 px-3 rounded-full text-sm font-semibold cursor-pointer transition duration-150 active:scale-95 ${
+                                            ativo ? 'bg-acento text-sobre-acento' : 'bg-preenchimento text-texto-2'
+                                        }`}
+                                    >
+                                        {dia.curto}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {errosHorario.dias_de_funcionamento && <p role="alert" className="nota-erro mt-1">{errosHorario.dias_de_funcionamento[0]}</p>}
+                    </fieldset>
+
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <label htmlFor="config-hora_abertura" className="rotulo">Abertura</label>

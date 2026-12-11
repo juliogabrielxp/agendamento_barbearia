@@ -3,46 +3,87 @@ import api from '../lib/api';
 import { dataLocal } from '../lib/formatar';
 
 const STATUS_CONFIG = {
+    pendente: { label: 'Aguardando você', className: 'bg-aviso/12 text-aviso' },
     confirmado: { label: 'Confirmado', className: 'bg-info/12 text-info' },
     concluido: { label: 'Concluído', className: 'bg-sucesso/12 text-sucesso' },
     cancelado: { label: 'Cancelado', className: 'bg-perigo/12 text-perigo' },
 };
 
+function formatarHora(dataHora) {
+    return new Date(dataHora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// "sex 11/12": cabe no bloco da hora sem empurrar o nome do serviço
+function formatarDia(dataHora) {
+    const data = new Date(dataHora);
+    const semana = data.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    return `${semana} ${data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
+}
+
 export default function AgendaTab() {
     const hoje = dataLocal();
     const [data, setData] = useState(hoje);
     const [agendamentos, setAgendamentos] = useState([]);
+    const [pendentes, setPendentes] = useState([]);
     const [carregando, setCarregando] = useState(true);
     const [atualizandoId, setAtualizandoId] = useState(null);
+    const [erro, setErro] = useState(null);
 
-    function carregar() {
+    function carregarDia() {
         setCarregando(true);
         api.get(`/api/agenda?data=${data}`)
             .then(response => setAgendamentos(response.data))
             .finally(() => setCarregando(false));
     }
 
-    useEffect(carregar, [data]);
-
-    function formatarHora(dataHora) {
-        return new Date(dataHora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    // Pedidos de qualquer dia futuro: a agenda abaixo mostra um dia só
+    function carregarPendentes() {
+        api.get('/api/agenda/pendentes')
+            .then(response => setPendentes(response.data))
+            .catch(() => setPendentes([]));
     }
+
+    useEffect(carregarDia, [data]);
+    useEffect(carregarPendentes, []);
 
     async function atualizarStatus(id, status) {
         setAtualizandoId(id);
+        setErro(null);
         try {
             await api.patch(`/api/agenda/${id}/status`, { status });
-            carregar();
         } catch (error) {
-            console.error('Erro ao atualizar status', error);
+            setErro(error.response?.data?.message ?? 'Não foi possível atualizar. Tente novamente.');
         } finally {
             setAtualizandoId(null);
+            carregarDia();
+            carregarPendentes();
         }
     }
 
     return (
         <div>
             <h1 className="titulo mb-4">Agenda</h1>
+
+            {pendentes.length > 0 && (
+                <section aria-labelledby="titulo-pendentes" className="mb-6">
+                    <h2 id="titulo-pendentes" className="text-base font-semibold text-texto mb-3">
+                        Pedidos para confirmar ({pendentes.length})
+                    </h2>
+                    <div className="space-y-3">
+                        {pendentes.map(pedido => (
+                            <CartaoDeAgendamento
+                                key={pedido.id}
+                                agendamento={pedido}
+                                mostrarDia
+                                ocupado={atualizandoId === pedido.id}
+                                onAtualizar={atualizarStatus}
+                            />
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {erro && <p role="alert" className="nota-erro mb-4">{erro}</p>}
 
             <div className="cartao p-4 mb-6">
                 <label htmlFor="agenda-data" className="rotulo">Ver agenda do dia</label>
@@ -53,47 +94,62 @@ export default function AgendaTab() {
                 <p className="text-texto-2 text-base text-center py-10">Carregando…</p>
             ) : (
                 <div className="space-y-3">
-                    {agendamentos.map(agendamento => {
-                        const status = STATUS_CONFIG[agendamento.status] ?? STATUS_CONFIG.confirmado;
-                        const podeAgir = agendamento.status === 'confirmado';
-
-                        return (
-                            <div key={agendamento.id} className="cartao p-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="bg-preenchimento text-texto text-base font-semibold tabular-nums px-2.5 py-1.5 rounded-lg shrink-0">
-                                        {formatarHora(agendamento.inicio)}
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="font-semibold text-texto text-base truncate">{agendamento.servico?.nome}</p>
-                                        <p className="text-sm text-texto-2 truncate">{agendamento.cliente?.nome} · {agendamento.profissional?.nome}</p>
-                                    </div>
-                                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${status.className}`}>
-                                        {status.label}
-                                    </span>
-                                </div>
-
-                                {podeAgir && (
-                                    <div className="flex gap-2 mt-4 pt-4 border-t border-separador">
-                                        <button
-                                            onClick={() => atualizarStatus(agendamento.id, 'concluido')}
-                                            disabled={atualizandoId === agendamento.id}
-                                            className="btn btn-primario flex-1"
-                                        >
-                                            Concluir
-                                        </button>
-                                        <button
-                                            onClick={() => atualizarStatus(agendamento.id, 'cancelado')}
-                                            disabled={atualizandoId === agendamento.id}
-                                            className="btn btn-secundario flex-1 text-perigo"
-                                        >
-                                            Cancelar
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
+                    {agendamentos.map(agendamento => (
+                        <CartaoDeAgendamento
+                            key={agendamento.id}
+                            agendamento={agendamento}
+                            ocupado={atualizandoId === agendamento.id}
+                            onAtualizar={atualizarStatus}
+                        />
+                    ))}
                     {agendamentos.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum agendamento para esse dia.</p>}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function CartaoDeAgendamento({ agendamento, mostrarDia = false, ocupado, onAtualizar }) {
+    const status = STATUS_CONFIG[agendamento.status] ?? STATUS_CONFIG.confirmado;
+
+    return (
+        <div className="cartao p-4">
+            <div className="flex items-center gap-3">
+                <div className="bg-preenchimento text-texto text-base font-semibold tabular-nums px-2.5 py-1.5 rounded-lg shrink-0 text-center">
+                    {mostrarDia && <span className="block text-xs font-medium text-texto-2">{formatarDia(agendamento.inicio)}</span>}
+                    {formatarHora(agendamento.inicio)}
+                </div>
+                <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-texto text-base truncate">{agendamento.servico?.nome}</p>
+                    <p className="text-sm text-texto-2 truncate">{agendamento.cliente?.nome} · {agendamento.profissional?.nome}</p>
+                </div>
+                {/* Na lista de pedidos o título já diz o status */}
+                {!mostrarDia && (
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${status.className}`}>
+                        {status.label}
+                    </span>
+                )}
+            </div>
+
+            {agendamento.status === 'pendente' && (
+                <div className="flex gap-2 mt-4 pt-4 border-t border-separador">
+                    <button onClick={() => onAtualizar(agendamento.id, 'confirmado')} disabled={ocupado} className="btn btn-primario flex-1">
+                        Confirmar
+                    </button>
+                    <button onClick={() => onAtualizar(agendamento.id, 'cancelado')} disabled={ocupado} className="btn btn-secundario flex-1 text-perigo">
+                        Recusar
+                    </button>
+                </div>
+            )}
+
+            {agendamento.status === 'confirmado' && (
+                <div className="flex gap-2 mt-4 pt-4 border-t border-separador">
+                    <button onClick={() => onAtualizar(agendamento.id, 'concluido')} disabled={ocupado} className="btn btn-primario flex-1">
+                        Concluir
+                    </button>
+                    <button onClick={() => onAtualizar(agendamento.id, 'cancelado')} disabled={ocupado} className="btn btn-secundario flex-1 text-perigo">
+                        Cancelar
+                    </button>
                 </div>
             )}
         </div>

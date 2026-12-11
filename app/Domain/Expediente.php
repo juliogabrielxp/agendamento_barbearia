@@ -5,19 +5,54 @@ declare(strict_types=1);
 namespace App\Domain;
 
 use DateTimeImmutable;
+use InvalidArgumentException;
 
 /**
- * Horário de funcionamento do estabelecimento em um dia, com intervalo opcional.
- * Horários no formato "HH:MM".
+ * Horário de funcionamento do estabelecimento, com intervalo opcional e os dias da semana
+ * em que ele abre. Horários no formato "HH:MM"; dias no padrão ISO-8601 (1 = segunda ... 7 = domingo).
  */
 final class Expediente
 {
+    public const TODOS_OS_DIAS = [1, 2, 3, 4, 5, 6, 7];
+
+    /** @var int[] */
+    private readonly array $diasDeFuncionamento;
+
+    /** @param int[] $diasDeFuncionamento */
     public function __construct(
         private readonly string $abertura,
         private readonly string $fechamento,
         private readonly ?string $intervaloInicio = null,
         private readonly ?string $intervaloFim = null,
-    ) {}
+        array $diasDeFuncionamento = self::TODOS_OS_DIAS,
+    ) {
+        foreach ($diasDeFuncionamento as $dia) {
+            if (! is_int($dia) || $dia < 1 || $dia > 7) {
+                throw new InvalidArgumentException('Dia da semana inválido: use de 1 (segunda) a 7 (domingo).');
+            }
+        }
+
+        if ($diasDeFuncionamento === []) {
+            throw new InvalidArgumentException('O estabelecimento precisa abrir em pelo menos um dia da semana.');
+        }
+
+        $this->diasDeFuncionamento = array_values(array_unique($diasDeFuncionamento));
+    }
+
+    /** @return int[] dias ISO-8601 em ordem (1 = segunda ... 7 = domingo) */
+    public function diasDeFuncionamento(): array
+    {
+        $dias = $this->diasDeFuncionamento;
+        sort($dias);
+
+        return $dias;
+    }
+
+    /** O estabelecimento atende nesse dia da semana? */
+    public function abreNoDia(DateTimeImmutable $dia): bool
+    {
+        return in_array((int) $dia->format('N'), $this->diasDeFuncionamento, true);
+    }
 
     public function aberturaNoDia(DateTimeImmutable $dia): DateTimeImmutable
     {

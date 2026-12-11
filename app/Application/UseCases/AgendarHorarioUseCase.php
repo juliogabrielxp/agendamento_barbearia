@@ -20,10 +20,12 @@ final class AgendarHorarioUseCase
     ) {}
 
     /**
+     * @return Agendamento o agendamento gravado: "pendente" se o serviço exige confirmação da dona, senão "confirmado"
+     *
      * @throws AgendamentoInvalidoException quando o pedido viola uma regra do estabelecimento
      * @throws ConflitoDeHorarioException quando o horário já está ocupado
      */
-    public function executar(AgendarHorarioInput $input): void
+    public function executar(AgendarHorarioInput $input): Agendamento
     {
         $novoAgendamento = new Agendamento(
             profissionalId: $input->profissionalId,
@@ -31,6 +33,7 @@ final class AgendarHorarioUseCase
             servicoId: $input->servicoId,
             inicio: $input->inicio,
             duracaoEmMinutos: $input->duracaoEmMinutos,
+            status: $input->requerConfirmacao ? 'pendente' : 'confirmado',
             preco: $input->preco,
         );
 
@@ -59,6 +62,8 @@ final class AgendarHorarioUseCase
 
             $this->repositorio->salvar($novoAgendamento);
         });
+
+        return $novoAgendamento;
     }
 
     private function validarRegrasDoEstabelecimento(Agendamento $agendamento, bool $podeAtravessarIntervalo): void
@@ -71,6 +76,10 @@ final class AgendarHorarioUseCase
 
         if (! $this->repositorio->profissionalRealizaServico($agendamento->profissionalId(), $agendamento->servicoId())) {
             throw AgendamentoInvalidoException::servicoNaoRealizadoPeloProfissional();
+        }
+
+        if (! $expediente->abreNoDia($agendamento->inicio())) {
+            throw AgendamentoInvalidoException::diaSemAtendimento();
         }
 
         if (! $expediente->dentroDoHorarioDeFuncionamento($agendamento->inicio(), $agendamento->fim())) {

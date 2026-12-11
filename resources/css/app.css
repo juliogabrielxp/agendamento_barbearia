@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Fonte dos títulos do tema preto-dourado. O navegador só baixa o arquivo se a página usar a fonte */
+@import '@fontsource/playfair-display/latin-600.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -77,6 +79,47 @@
     }
 }
 
+/*
+ * Temas por estabelecimento: o <html> recebe data-tema (ver config/temas.php e spa.blade.php).
+ * Sem data-tema, ou com "padrao", vale tudo o que está acima.
+ *
+ * preto-dourado: sempre escuro, igual nos dois modos do aparelho, com dourado de acento
+ * e títulos com serifa. Contraste sobre o cartão: dourado 8:1, texto-2 8,9:1, texto-3 5:1.
+ */
+:root[data-tema='preto-dourado'] {
+    color-scheme: dark;
+
+    --color-fundo: #0b0b0b;
+    --color-superficie: #161514;
+    --color-preenchimento: rgb(201 168 76 / 0.12);
+    --color-separador: rgb(201 168 76 / 0.24);
+
+    --color-texto: #f4efe3;
+    --color-texto-2: #bdb4a2;
+    --color-texto-3: #8c8576;
+
+    --color-acento: #c9a84c;
+    --color-sobre-acento: #0b0b0b;
+
+    --color-perigo: #ff6b5e;
+    --color-sucesso: #4cd07d;
+    --color-aviso: #ffa23a;
+    --color-info: #7ab8ff;
+
+    --shadow-cartao: inset 0 0 0 1px rgb(201 168 76 / 0.14);
+    --shadow-flutuante: 0 8px 30px rgb(0 0 0 / 0.6);
+
+    --fonte-titulo: 'Playfair Display', Georgia, 'Times New Roman', serif;
+}
+
+@media (prefers-contrast: more) {
+    :root[data-tema='preto-dourado'] {
+        --color-texto-2: #ddd5c4;
+        --color-texto-3: #b3ab9b;
+        --color-separador: rgb(201 168 76 / 0.6);
+    }
+}
+
 @layer base {
     :root {
         /* Faz os controles nativos (seletor de data e hora, barra de rolagem) acompanharem o tema */
@@ -119,6 +162,19 @@
 
     .titulo {
         @apply text-[1.375rem] leading-tight font-bold tracking-[-0.018em] text-texto;
+    }
+
+    /* Tema com fonte própria nos títulos: a serifa pede peso menor e sem apertar as letras */
+    [data-tema='preto-dourado'] .titulo-grande,
+    [data-tema='preto-dourado'] .titulo {
+        font-family: var(--fonte-titulo);
+        font-weight: 600;
+        letter-spacing: 0;
+    }
+
+    /* O nome da marca, no topo da vitrine, em dourado */
+    [data-tema='preto-dourado'] .titulo-grande {
+        @apply text-[2rem] text-acento;
     }
 
     .rotulo {

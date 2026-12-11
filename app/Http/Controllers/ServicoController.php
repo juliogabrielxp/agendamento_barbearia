@@ -78,6 +78,8 @@ final class ServicoController extends Controller
             'duracao_em_minutos' => 'required|integer|min:1',
             'preco' => 'required|numeric|min:0|max:999999.99', // a coluna é decimal(8,2)
             'pode_atravessar_intervalo' => 'sometimes|boolean',
+            'requer_confirmacao' => 'sometimes|boolean',
+            'preco_a_partir_de' => 'sometimes|boolean',
         ];
     }
 }

@@ -34,7 +34,7 @@ export default function MeusAgendamentosTab() {
     }, []);
 
     function handleCancelar(id) {
-        if (!confirm('Tem certeza que deseja cancelar esse agendamento?')) {
+        if (!confirm('Tem certeza que deseja cancelar esse horário?')) {
             return;
         }
 
@@ -75,12 +75,14 @@ export default function MeusAgendamentosTab() {
                             <p className="font-semibold text-texto text-base truncate">{agendamento.servico?.nome}</p>
                             <p className="text-sm text-texto-2 truncate">
                                 com {agendamento.profissional?.nome}
+                                {agendamento.status === 'pendente' && ' · aguardando confirmação'}
                                 {agendamento.status === 'concluido' && ' · concluído'}
                                 {agendamento.status === 'cancelado' && ' · cancelado'}
                             </p>
                         </div>
-                        {/* Depois que o horário começa, quem fecha o atendimento é a dona (o servidor recusa) */}
-                        {agendamento.status === 'confirmado' && new Date(agendamento.inicio) > new Date() && (
+                        {/* Depois que o horário começa, quem fecha o atendimento é a dona (o servidor recusa).
+                            Um pedido ainda não confirmado a cliente pode retirar. */}
+                        {['pendente', 'confirmado'].includes(agendamento.status) && new Date(agendamento.inicio) > new Date() && (
                         <button
                             onClick={() => handleCancelar(agendamento.id)}
                             disabled={cancelandoId === agendamento.id}
