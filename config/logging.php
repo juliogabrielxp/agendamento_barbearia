@@ -1,5 +1,6 @@
 <?php
 
+use App\Infrastructure\Logging\CriaLoggerDeAlertaPorEmail;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -71,6 +72,18 @@ return [
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => env('LOG_DAILY_DAYS', 14),
             'replace_placeholders' => true,
+        ],
+
+        // Alerta de erro por email, com deduplicação. Para ligar em produção:
+        // LOG_STACK=daily,email e LOG_EMAIL_PARA=seu@email.
+        'email' => [
+            'driver' => 'custom',
+            'via' => CriaLoggerDeAlertaPorEmail::class,
+            'level' => env('LOG_EMAIL_LEVEL', 'error'),
+            'para' => env('LOG_EMAIL_PARA'),
+            'intervalo_em_minutos' => env('LOG_EMAIL_INTERVALO_MINUTOS', 30),
+            'maximo_por_hora' => env('LOG_EMAIL_MAXIMO_POR_HORA', 20),
+            'cache_store' => env('LOG_EMAIL_CACHE_STORE', 'file'),
         ],
 
         'slack' => [
