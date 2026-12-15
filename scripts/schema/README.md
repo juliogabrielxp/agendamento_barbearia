@@ -11,7 +11,7 @@
 As migrations são do próprio Laravel (`database/migrations`, `php artisan migrate`). O app nunca
 cria nem altera tabela: só a conexão `mysql_migracao` tem DDL.
 
-Desde 2026-11-15 o agente de IA pode acessar a EC2 por `ssh girassol`, com autorização do dono.
+Desde 2026-11-15 o agente de IA pode acessar a EC2 por `ssh cadeira-vaga` (antes `ssh girassol`), com autorização do dono.
 O hook `.claude/hooks/proteger-producao.sh` continua bloqueando a leitura de `.env` com segredos,
 `--env=production` e o acesso direto ao banco de produção a partir da máquina local.
 
