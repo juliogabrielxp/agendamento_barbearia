@@ -10,5 +10,6 @@ class ClienteModel extends Model
 {
     protected $table = 'clientes';
 
-    protected $fillable = ['user_id', 'nome', 'telefone', 'email', 'observacoes'];
+    // user_id nulo = contato sem conta, que pertence a um estabelecimento
+    protected $fillable = ['user_id', 'estabelecimento_id', 'nome', 'telefone', 'email', 'observacoes'];
 }

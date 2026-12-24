@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../lib/api';
-import { dataLocal, descreverBloqueio } from '../lib/formatar';
+import NovoAgendamento from './NovoAgendamento';
+import { dataLocal, descreverBloqueio, formatarTelefone } from '../lib/formatar';
 
 const STATUS_CONFIG = {
     pendente: { label: 'Aguardando você', className: 'bg-aviso/12 text-aviso' },
@@ -29,6 +30,7 @@ export default function AgendaTab() {
     const [carregando, setCarregando] = useState(true);
     const [atualizandoId, setAtualizandoId] = useState(null);
     const [erro, setErro] = useState(null);
+    const [marcando, setMarcando] = useState(false);
 
     function carregarDia() {
         setCarregando(true);
@@ -50,6 +52,13 @@ export default function AgendaTab() {
     useEffect(carregarDia, [data]);
     useEffect(carregarPendentes, []);
 
+    // Mostra o dia marcado; se já era ele, o useEffect não dispara e é preciso recarregar
+    function aoMarcar(dia) {
+        setMarcando(false);
+        if (dia === data) carregarDia();
+        else setData(dia);
+    }
+
     async function atualizarStatus(id, status) {
         setAtualizandoId(id);
         setErro(null);
@@ -66,7 +75,14 @@ export default function AgendaTab() {
 
     return (
         <div>
-            <h1 className="titulo mb-4">Agenda</h1>
+            <div className="flex items-center justify-between gap-3 mb-4">
+                <h1 className="titulo">Agenda</h1>
+                {!marcando && (
+                    <button type="button" onClick={() => setMarcando(true)} className="btn btn-primario">Marcar horário</button>
+                )}
+            </div>
+
+            {marcando && <NovoAgendamento dataInicial={data} onMarcado={aoMarcar} onFechar={() => setMarcando(false)} />}
 
             {pendentes.length > 0 && (
                 <section aria-labelledby="titulo-pendentes" className="mb-6">
@@ -135,6 +151,11 @@ function CartaoDeAgendamento({ agendamento, mostrarDia = false, ocupado, onAtual
                 <div className="min-w-0 flex-1">
                     <p className="font-semibold text-texto text-base truncate">{agendamento.servico?.nome}</p>
                     <p className="text-sm text-texto-2 truncate">{agendamento.cliente?.nome} · {agendamento.profissional?.nome}</p>
+                    {agendamento.cliente?.telefone && (
+                        <a href={`tel:${agendamento.cliente.telefone}`} className="text-sm font-medium text-acento tabular-nums">
+                            {formatarTelefone(agendamento.cliente.telefone)}
+                        </a>
+                    )}
                 </div>
                 {/* Na lista de pedidos o título já diz o status */}
                 {!mostrarDia && (

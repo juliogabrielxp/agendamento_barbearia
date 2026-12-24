@@ -130,3 +130,8 @@ export function descreverBloqueio({ inicio, fim }) {
 
     return `${diaCurto(de)} ${horaCurta(de)} até ${diaCurto(ate)} ${horaCurta(ate)}`;
 }
+
+// "83999990000" -> "(83) 99999-0000"; o que não for telefone com DDD volta como veio
+export function formatarTelefone(digitos) {
+    return digitos.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
+}
