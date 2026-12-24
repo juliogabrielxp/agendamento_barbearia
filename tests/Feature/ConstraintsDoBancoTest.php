@@ -24,8 +24,6 @@ class ConstraintsDoBancoTest extends TestCase
 
     private const CHECK_VIOLADA = 3819;
 
-    private const COLUNA_NAO_PODE_SER_NULA = 1048;
-
     private const FK_IMPEDE_APAGAR = 1451;
 
     protected function setUp(): void
@@ -72,7 +70,9 @@ class ConstraintsDoBancoTest extends TestCase
             'C6 cliente sem nome' => ["UPDATE clientes SET nome = ''", self::CHECK_VIOLADA],
             'C6 usuário sem nome' => ["UPDATE users SET nome = ''", self::CHECK_VIOLADA],
             'C7 conta sem senha e sem Google' => ['UPDATE users SET password = NULL, google_id = NULL', self::CHECK_VIOLADA],
-            'N2 cliente sem conta' => ['UPDATE clientes SET user_id = NULL', self::COLUNA_NAO_PODE_SER_NULA],
+            'cliente sem conta e sem estabelecimento' => ['UPDATE clientes SET user_id = NULL, email = NULL', self::CHECK_VIOLADA],
+            'cliente sem conta e sem telefone' => ["INSERT INTO clientes (nome, telefone, estabelecimento_id) SELECT 'Ana', '', id FROM estabelecimentos", self::CHECK_VIOLADA],
+            'cliente com conta e sem e-mail' => ['UPDATE clientes SET email = NULL', self::CHECK_VIOLADA],
             'N2 apagar conta que tem cliente' => ['DELETE FROM users WHERE id IN (SELECT user_id FROM clientes)', self::FK_IMPEDE_APAGAR],
         ];
     }
@@ -98,6 +98,7 @@ class ConstraintsDoBancoTest extends TestCase
         DB::statement("UPDATE agendamentos SET status = 'cancelado'");
         DB::statement("UPDATE users SET google_id = CONCAT('google-', id), password = NULL");
         DB::statement('UPDATE servicos SET preco = 0');
+        DB::statement("INSERT INTO clientes (nome, telefone, estabelecimento_id) SELECT 'Ana', '83999990000', id FROM estabelecimentos");
 
         $this->assertTrue(true);
     }

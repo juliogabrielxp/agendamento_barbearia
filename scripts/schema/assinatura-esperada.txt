@@ -3,6 +3,7 @@ CHECK chk_agendamentos_duracao: (`duracao_em_minutos` >= 1)
 CHECK chk_agendamentos_preco: (`preco` >= 0)
 CHECK chk_agendamentos_status: (`status` in (_utf8mb4\\'pendente\\',_utf8mb4\\'confirmado\\',_utf8mb4\\'concluido\\',_utf8mb4\\'cancelado\\'))
 CHECK chk_bloqueios_periodo: (`fim` > `inicio`)
+CHECK chk_clientes_conta_ou_contato: (((`user_id` is not null) and (`email` is not null) and (`estabelecimento_id` is null)) or ((`user_id` is null) and (`email` is null) and (`estabelecimento_id` is not null) and (`telefone` <> _utf8mb4\\'\\')))
 CHECK chk_clientes_nome: (trim(`nome`) <> _utf8mb4\\'\\')
 CHECK chk_estabelecimentos_dias: regexp_like(`dias_de_funcionamento`,_utf8mb4\\'^\\\\\\\\[[1-7](,[1-7]){0,6}\\\\\\\\]$\\',_utf8mb4\\'c\\')
 CHECK chk_estabelecimentos_dominio: ((`dominio` is null) or regexp_like(`dominio`,_utf8mb4\\'^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$\\',_utf8mb4\\'c\\'))
@@ -51,13 +52,14 @@ COLUNA cadastros_pendentes.senha_hash varchar(255) not-null default=<nenhum> utf
 COLUNA cadastros_pendentes.tentativas tinyint unsigned not-null default=0
 COLUNA cadastros_pendentes.updated_at timestamp null default=<nenhum>
 COLUNA clientes.created_at timestamp null default=<nenhum>
-COLUNA clientes.email varchar(255) not-null default=<nenhum> utf8mb4_unicode_ci
+COLUNA clientes.email varchar(255) null default=<nenhum> utf8mb4_unicode_ci
+COLUNA clientes.estabelecimento_id bigint unsigned null default=<nenhum>
 COLUNA clientes.id bigint unsigned not-null default=<nenhum> auto_increment
 COLUNA clientes.nome varchar(255) not-null default=<nenhum> utf8mb4_unicode_ci
 COLUNA clientes.observacoes text null default=<nenhum> utf8mb4_unicode_ci
 COLUNA clientes.telefone varchar(255) not-null default=<nenhum> utf8mb4_unicode_ci
 COLUNA clientes.updated_at timestamp null default=<nenhum>
-COLUNA clientes.user_id bigint unsigned not-null default=<nenhum>
+COLUNA clientes.user_id bigint unsigned null default=<nenhum>
 COLUNA estabelecimentos.created_at timestamp null default=<nenhum>
 COLUNA estabelecimentos.dias_de_funcionamento varchar(30) not-null default=[1,2,3,4,5,6,7] utf8mb4_unicode_ci
 COLUNA estabelecimentos.dominio varchar(255) null default=<nenhum> utf8mb4_unicode_ci
@@ -159,6 +161,7 @@ FK agendamentos.agendamentos_profissional_id_foreign (profissional_id) -> profis
 FK agendamentos.agendamentos_servico_id_foreign (servico_id) -> servicos delete=NO ACTION update=NO ACTION
 FK bloqueios_de_agenda.bloqueios_de_agenda_estabelecimento_id_foreign (estabelecimento_id) -> estabelecimentos delete=CASCADE update=NO ACTION
 FK bloqueios_de_agenda.bloqueios_de_agenda_profissional_id_foreign (profissional_id) -> profissionais delete=CASCADE update=NO ACTION
+FK clientes.clientes_estabelecimento_id_foreign (estabelecimento_id) -> estabelecimentos delete=RESTRICT update=NO ACTION
 FK clientes.clientes_user_id_foreign (user_id) -> users delete=RESTRICT update=NO ACTION
 FK estabelecimentos.estabelecimentos_user_id_foreign (user_id) -> users delete=SET NULL update=NO ACTION
 FK profissionais.profissionais_estabelecimento_id_foreign (estabelecimento_id) -> estabelecimentos delete=CASCADE update=NO ACTION
@@ -180,6 +183,7 @@ INDICE cache_locks.PRIMARY unique (key)
 INDICE cadastros_pendentes.cadastros_pendentes_email_unique unique (email)
 INDICE cadastros_pendentes.PRIMARY unique (id)
 INDICE clientes.clientes_email_unique unique (email)
+INDICE clientes.clientes_estabelecimento_id_telefone_index (estabelecimento_id,telefone)
 INDICE clientes.clientes_user_id_unique unique (user_id)
 INDICE clientes.PRIMARY unique (id)
 INDICE estabelecimentos.estabelecimentos_dominio_unique unique (dominio)
