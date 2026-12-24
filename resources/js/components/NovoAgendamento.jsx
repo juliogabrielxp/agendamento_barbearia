@@ -60,7 +60,7 @@ export default function NovoAgendamento({ dataInicial, onMarcado, onFechar }) {
                 cliente_nome: nome,
                 cliente_telefone: telefone,
             });
-            onMarcado(data);
+            onMarcado({ nome: nome.trim(), data, horario });
         } catch (error) {
             const dados = error.response?.data;
             const primeiroErro = dados?.errors ? Object.values(dados.errors)[0]?.[0] : null;

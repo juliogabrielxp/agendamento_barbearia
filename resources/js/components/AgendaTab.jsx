@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../lib/api';
 import NovoAgendamento from './NovoAgendamento';
-import { dataLocal, descreverBloqueio, formatarTelefone } from '../lib/formatar';
+import { dataLocal, descreverBloqueio, formatarDataHora, formatarTelefone } from '../lib/formatar';
 
 const STATUS_CONFIG = {
     pendente: { label: 'Aguardando você', className: 'bg-aviso/12 text-aviso' },
@@ -31,6 +31,8 @@ export default function AgendaTab() {
     const [atualizandoId, setAtualizandoId] = useState(null);
     const [erro, setErro] = useState(null);
     const [marcando, setMarcando] = useState(false);
+    // { nome, data, horario } do que a dona acabou de marcar
+    const [marcado, setMarcado] = useState(null);
 
     function carregarDia() {
         setCarregando(true);
@@ -53,14 +55,23 @@ export default function AgendaTab() {
     useEffect(carregarPendentes, []);
 
     // Mostra o dia marcado; se já era ele, o useEffect não dispara e é preciso recarregar
-    function aoMarcar(dia) {
+    function aoMarcar(novo) {
         setMarcando(false);
-        if (dia === data) carregarDia();
-        else setData(dia);
+        setMarcado(novo);
+        // O formulário some e o cartão novo pode ficar abaixo dos pedidos: o aviso no topo tem de estar à vista
+        window.scrollTo({ top: 0 });
+        if (novo.data === data) carregarDia();
+        else setData(novo.data);
+    }
+
+    function abrirFormulario() {
+        setMarcado(null);
+        setMarcando(true);
     }
 
     async function atualizarStatus(id, status) {
         setAtualizandoId(id);
+        setMarcado(null);
         setErro(null);
         try {
             await api.patch(`/api/agenda/${id}/status`, { status });
@@ -78,11 +89,18 @@ export default function AgendaTab() {
             <div className="flex items-center justify-between gap-3 mb-4">
                 <h1 className="titulo">Agenda</h1>
                 {!marcando && (
-                    <button type="button" onClick={() => setMarcando(true)} className="btn btn-primario">Marcar horário</button>
+                    <button type="button" onClick={abrirFormulario} className="btn btn-primario">Marcar horário</button>
                 )}
             </div>
 
             {marcando && <NovoAgendamento dataInicial={data} onMarcado={aoMarcar} onFechar={() => setMarcando(false)} />}
+
+            {marcado && (
+                <p role="status" className="cartao px-4 py-3 mb-6 border-l-4 border-sucesso text-sm text-texto">
+                    <span className="font-semibold">Horário marcado</span>
+                    {' · '}{marcado.nome} · {formatarDataHora(`${marcado.data} ${marcado.horario}`)}
+                </p>
+            )}
 
             {pendentes.length > 0 && (
                 <section aria-labelledby="titulo-pendentes" className="mb-6">
