@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../lib/api';
-import { dataLocal } from '../lib/formatar';
+import { dataLocal, descreverBloqueio } from '../lib/formatar';
 
 const STATUS_CONFIG = {
     pendente: { label: 'Aguardando você', className: 'bg-aviso/12 text-aviso' },
@@ -25,6 +25,7 @@ export default function AgendaTab() {
     const [data, setData] = useState(hoje);
     const [agendamentos, setAgendamentos] = useState([]);
     const [pendentes, setPendentes] = useState([]);
+    const [bloqueiosDoDia, setBloqueiosDoDia] = useState([]);
     const [carregando, setCarregando] = useState(true);
     const [atualizandoId, setAtualizandoId] = useState(null);
     const [erro, setErro] = useState(null);
@@ -34,6 +35,9 @@ export default function AgendaTab() {
         api.get(`/api/agenda?data=${data}`)
             .then(response => setAgendamentos(response.data))
             .finally(() => setCarregando(false));
+        api.get(`/api/bloqueios?data=${data}`)
+            .then(response => setBloqueiosDoDia(response.data))
+            .catch(() => setBloqueiosDoDia([]));
     }
 
     // Pedidos de qualquer dia futuro: a agenda abaixo mostra um dia só
@@ -89,6 +93,15 @@ export default function AgendaTab() {
                 <label htmlFor="agenda-data" className="rotulo">Ver agenda do dia</label>
                 <input id="agenda-data" type="date" value={data} onChange={e => setData(e.target.value)} className="campo w-auto" />
             </div>
+
+            {bloqueiosDoDia.map(bloqueio => (
+                <p key={bloqueio.id} role="status" className="cartao px-4 py-3 mb-3 border-l-4 border-aviso text-sm text-texto">
+                    <span className="font-semibold">Agenda fechada</span>
+                    {' · '}{descreverBloqueio(bloqueio)}
+                    {bloqueio.profissional_nome && ` · ${bloqueio.profissional_nome}`}
+                    {bloqueio.motivo && ` · ${bloqueio.motivo}`}
+                </p>
+            ))}
 
             {carregando ? (
                 <p className="text-texto-2 text-base text-center py-10">Carregando…</p>

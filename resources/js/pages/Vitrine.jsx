@@ -63,9 +63,12 @@ export default function Vitrine() {
 
     const servico = estabelecimento?.servicos.find(s => s.id === servicoId) ?? null;
 
-    // Só os dias em que o estabelecimento atende (sem a informação, todos)
+    // Só os dias em que o estabelecimento atende (sem a informação, todos) e que a dona não fechou
     const diasDeAtendimento = useMemo(
-        () => DIAS.filter(dia => estabelecimento?.dias_de_funcionamento?.includes(dia.diaDaSemana) ?? true),
+        () => DIAS.filter(dia =>
+            (estabelecimento?.dias_de_funcionamento?.includes(dia.diaDaSemana) ?? true)
+            && !(estabelecimento?.dias_fechados ?? []).includes(dia.valor)
+        ),
         [estabelecimento]
     );
 

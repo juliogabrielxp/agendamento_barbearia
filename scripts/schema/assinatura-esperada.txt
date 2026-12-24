@@ -2,6 +2,7 @@ BANCO collation=utf8mb4_unicode_ci
 CHECK chk_agendamentos_duracao: (`duracao_em_minutos` >= 1)
 CHECK chk_agendamentos_preco: (`preco` >= 0)
 CHECK chk_agendamentos_status: (`status` in (_utf8mb4\\'pendente\\',_utf8mb4\\'confirmado\\',_utf8mb4\\'concluido\\',_utf8mb4\\'cancelado\\'))
+CHECK chk_bloqueios_periodo: (`fim` > `inicio`)
 CHECK chk_clientes_nome: (trim(`nome`) <> _utf8mb4\\'\\')
 CHECK chk_estabelecimentos_dias: regexp_like(`dias_de_funcionamento`,_utf8mb4\\'^\\\\\\\\[[1-7](,[1-7]){0,6}\\\\\\\\]$\\',_utf8mb4\\'c\\')
 CHECK chk_estabelecimentos_dominio: ((`dominio` is null) or regexp_like(`dominio`,_utf8mb4\\'^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$\\',_utf8mb4\\'c\\'))
@@ -24,6 +25,14 @@ COLUNA agendamentos.profissional_id bigint unsigned not-null default=<nenhum>
 COLUNA agendamentos.servico_id bigint unsigned not-null default=<nenhum>
 COLUNA agendamentos.status varchar(255) not-null default=confirmado utf8mb4_unicode_ci
 COLUNA agendamentos.updated_at timestamp null default=<nenhum>
+COLUNA bloqueios_de_agenda.created_at timestamp null default=<nenhum>
+COLUNA bloqueios_de_agenda.estabelecimento_id bigint unsigned not-null default=<nenhum>
+COLUNA bloqueios_de_agenda.fim datetime not-null default=<nenhum>
+COLUNA bloqueios_de_agenda.id bigint unsigned not-null default=<nenhum> auto_increment
+COLUNA bloqueios_de_agenda.inicio datetime not-null default=<nenhum>
+COLUNA bloqueios_de_agenda.motivo varchar(120) null default=<nenhum> utf8mb4_unicode_ci
+COLUNA bloqueios_de_agenda.profissional_id bigint unsigned null default=<nenhum>
+COLUNA bloqueios_de_agenda.updated_at timestamp null default=<nenhum>
 COLUNA cache.expiration bigint not-null default=<nenhum>
 COLUNA cache.key varchar(255) not-null default=<nenhum> utf8mb4_unicode_ci
 COLUNA cache.value mediumtext not-null default=<nenhum> utf8mb4_unicode_ci
@@ -148,6 +157,8 @@ COLUNA users.updated_at timestamp null default=<nenhum>
 FK agendamentos.agendamentos_cliente_id_foreign (cliente_id) -> clientes delete=NO ACTION update=NO ACTION
 FK agendamentos.agendamentos_profissional_id_foreign (profissional_id) -> profissionais delete=NO ACTION update=NO ACTION
 FK agendamentos.agendamentos_servico_id_foreign (servico_id) -> servicos delete=NO ACTION update=NO ACTION
+FK bloqueios_de_agenda.bloqueios_de_agenda_estabelecimento_id_foreign (estabelecimento_id) -> estabelecimentos delete=CASCADE update=NO ACTION
+FK bloqueios_de_agenda.bloqueios_de_agenda_profissional_id_foreign (profissional_id) -> profissionais delete=CASCADE update=NO ACTION
 FK clientes.clientes_user_id_foreign (user_id) -> users delete=RESTRICT update=NO ACTION
 FK estabelecimentos.estabelecimentos_user_id_foreign (user_id) -> users delete=SET NULL update=NO ACTION
 FK profissionais.profissionais_estabelecimento_id_foreign (estabelecimento_id) -> estabelecimentos delete=CASCADE update=NO ACTION
@@ -159,6 +170,9 @@ INDICE agendamentos.agendamentos_cliente_id_foreign (cliente_id)
 INDICE agendamentos.agendamentos_profissional_id_inicio_index (profissional_id,inicio)
 INDICE agendamentos.agendamentos_servico_id_foreign (servico_id)
 INDICE agendamentos.PRIMARY unique (id)
+INDICE bloqueios_de_agenda.bloqueios_de_agenda_estabelecimento_id_fim_index (estabelecimento_id,fim)
+INDICE bloqueios_de_agenda.bloqueios_de_agenda_profissional_id_foreign (profissional_id)
+INDICE bloqueios_de_agenda.PRIMARY unique (id)
 INDICE cache.cache_expiration_index (expiration)
 INDICE cache.PRIMARY unique (key)
 INDICE cache_locks.cache_locks_expiration_index (expiration)
@@ -200,6 +214,7 @@ INDICE users.PRIMARY unique (id)
 INDICE users.users_email_unique unique (email)
 INDICE users.users_google_id_unique unique (google_id)
 TABELA agendamentos engine=InnoDB collation=utf8mb4_unicode_ci
+TABELA bloqueios_de_agenda engine=InnoDB collation=utf8mb4_unicode_ci
 TABELA cache engine=InnoDB collation=utf8mb4_unicode_ci
 TABELA cache_locks engine=InnoDB collation=utf8mb4_unicode_ci
 TABELA cadastros_pendentes engine=InnoDB collation=utf8mb4_unicode_ci

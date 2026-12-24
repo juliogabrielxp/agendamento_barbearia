@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Application\UseCases;
 
 use App\Domain\Agendamento;
+use App\Domain\BloqueioDeAgenda;
 use App\Domain\Contracts\AgendamentoRepositoryInterface;
+use App\Domain\Contracts\BloqueioDeAgendaRepositoryInterface;
 use App\Domain\Contracts\RelogioInterface;
 use App\Domain\Expediente;
 
@@ -23,7 +25,8 @@ final class ListarHorariosDisponiveisUseCase
 
     public function __construct(
         private readonly AgendamentoRepositoryInterface $repositorio,
-        private readonly RelogioInterface $relogio
+        private readonly RelogioInterface $relogio,
+        private readonly BloqueioDeAgendaRepositoryInterface $bloqueios,
     ) {}
 
     /** @return Agendamento[] candidatos livres, em ordem de horário */
@@ -41,6 +44,12 @@ final class ListarHorariosDisponiveisUseCase
 
         $ocupados = $this->repositorio->buscarPorProfissionalEData($input->profissionalId, $input->data);
         $agora = $this->relogio->agora();
+        $inicioDoDia = $input->data->setTime(0, 0);
+        $bloqueios = $this->bloqueios->buscarDoProfissionalNoPeriodo(
+            $input->profissionalId,
+            $inicioDoDia,
+            $inicioDoDia->modify('+1 day')
+        );
 
         $livres = array_filter(
             $this->gerarCandidatos($input, $expediente),
@@ -51,6 +60,7 @@ final class ListarHorariosDisponiveisUseCase
                     $input->podeAtravessarIntervalo
                 )
                 && ! $this->conflitaComAlgum($candidato, $ocupados)
+                && ! $this->bloqueadoPorAlgum($candidato, $bloqueios)
         );
 
         return array_values($livres);
@@ -82,6 +92,18 @@ final class ListarHorariosDisponiveisUseCase
     {
         foreach ($ocupados as $ocupado) {
             if ($candidato->conflitaCom($ocupado)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @param BloqueioDeAgenda[] $bloqueios */
+    private function bloqueadoPorAlgum(Agendamento $candidato, array $bloqueios): bool
+    {
+        foreach ($bloqueios as $bloqueio) {
+            if ($bloqueio->impede($candidato)) {
                 return true;
             }
         }
