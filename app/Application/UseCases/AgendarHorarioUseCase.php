@@ -6,6 +6,7 @@ namespace App\Application\UseCases;
 
 use App\Domain\Agendamento;
 use App\Domain\Contracts\AgendamentoRepositoryInterface;
+use App\Domain\Contracts\BloqueioDeAgendaRepositoryInterface;
 use App\Domain\Contracts\RelogioInterface;
 use App\Domain\Contracts\TransacaoInterface;
 use App\Domain\Exceptions\AgendamentoInvalidoException;
@@ -16,14 +17,15 @@ final class AgendarHorarioUseCase
     public function __construct(
         private readonly AgendamentoRepositoryInterface $repositorio,
         private readonly TransacaoInterface $transacao,
-        private readonly RelogioInterface $relogio
+        private readonly RelogioInterface $relogio,
+        private readonly BloqueioDeAgendaRepositoryInterface $bloqueios,
     ) {}
 
     /**
      * @return Agendamento o agendamento gravado: "pendente" se o serviço exige confirmação da dona, senão "confirmado"
      *
      * @throws AgendamentoInvalidoException quando o pedido viola uma regra do estabelecimento
-     * @throws ConflitoDeHorarioException quando o horário já está ocupado
+     * @throws ConflitoDeHorarioException quando o horário já está ocupado ou a agenda está fechada nele
      */
     public function executar(AgendarHorarioInput $input): Agendamento
     {
@@ -48,6 +50,16 @@ final class AgendarHorarioUseCase
             $this->repositorio->travarAgendaDoProfissional($input->profissionalId);
 
             $this->validarRegrasDoEstabelecimento($novoAgendamento, $input->podeAtravessarIntervalo);
+
+            // Dentro da trava: o CriarBloqueioDeAgendaUseCase trava a mesma linha antes de gravar
+            $bloqueios = $this->bloqueios->buscarDoProfissionalNoPeriodo(
+                $input->profissionalId,
+                $novoAgendamento->inicio(),
+                $novoAgendamento->fim()
+            );
+            if ($bloqueios !== []) {
+                throw ConflitoDeHorarioException::horarioBloqueado();
+            }
 
             $agendamentosDoDia = $this->repositorio->buscarPorProfissionalEData(
                 $input->profissionalId,

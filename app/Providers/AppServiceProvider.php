@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Domain\Contracts\AgendamentoRepositoryInterface;
+use App\Domain\Contracts\BloqueioDeAgendaRepositoryInterface;
 use App\Domain\Contracts\CadastroPendenteRepositoryInterface;
 use App\Domain\Contracts\ClienteRepositoryInterface;
 use App\Domain\Contracts\EnviadorDeCodigoDeConfirmacaoInterface;
@@ -16,6 +17,7 @@ use App\Infrastructure\LaravelRelogio;
 use App\Infrastructure\Notifications\EmailDeCodigoDeConfirmacao;
 use App\Infrastructure\Notifications\WebPushNotificador;
 use App\Infrastructure\Persistence\EloquentAgendamentoRepository;
+use App\Infrastructure\Persistence\EloquentBloqueioDeAgendaRepository;
 use App\Infrastructure\Persistence\EloquentCadastroPendenteRepository;
 use App\Infrastructure\Persistence\EloquentClienteRepository;
 use App\Infrastructure\Persistence\EloquentEstabelecimentoRepository;
@@ -30,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(AgendamentoRepositoryInterface::class, EloquentAgendamentoRepository::class);
+        $this->app->bind(BloqueioDeAgendaRepositoryInterface::class, EloquentBloqueioDeAgendaRepository::class);
         $this->app->bind(UserRepositoryInterface::class, EloquentUserRepository::class);
         $this->app->bind(ClienteRepositoryInterface::class, EloquentClienteRepository::class);
         $this->app->bind(EstabelecimentoRepositoryInterface::class, EloquentEstabelecimentoRepository::class);

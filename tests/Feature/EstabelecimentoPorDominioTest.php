@@ -43,7 +43,7 @@ class EstabelecimentoPorDominioTest extends TestCase
         $response = $this->noHost('trancas.test')->getJson('/api/estabelecimento')->assertOk();
 
         $this->assertSame(
-            ['nome', 'endereco', 'telefone', 'imagem_url', 'hora_abertura', 'hora_fechamento', 'dias_de_funcionamento', 'servicos', 'profissionais'],
+            ['nome', 'endereco', 'telefone', 'imagem_url', 'hora_abertura', 'hora_fechamento', 'dias_de_funcionamento', 'dias_fechados', 'servicos', 'profissionais'],
             array_keys($response->json())
         );
         $this->assertSame(
