@@ -21,6 +21,7 @@ COLUNA agendamentos.created_at timestamp null default=<nenhum>
 COLUNA agendamentos.duracao_em_minutos int unsigned not-null default=<nenhum>
 COLUNA agendamentos.id bigint unsigned not-null default=<nenhum> auto_increment
 COLUNA agendamentos.inicio datetime not-null default=<nenhum>
+COLUNA agendamentos.lembrete_enviado_em datetime null default=<nenhum>
 COLUNA agendamentos.preco decimal(8,2) not-null default=<nenhum>
 COLUNA agendamentos.profissional_id bigint unsigned not-null default=<nenhum>
 COLUNA agendamentos.servico_id bigint unsigned not-null default=<nenhum>

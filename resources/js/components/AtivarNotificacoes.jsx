@@ -12,8 +12,8 @@ const TEXTOS = {
     },
     cliente: {
         titulo: 'Avisos do seu horário',
-        ativo: 'Este aparelho recebe um aviso se seu horário for confirmado, remarcado ou cancelado.',
-        inativo: 'Receba um aviso neste aparelho se seu horário for confirmado, remarcado ou cancelado.',
+        ativo: 'Este aparelho recebe um lembrete na véspera e um aviso se seu horário for confirmado, remarcado ou cancelado.',
+        inativo: 'Receba um lembrete na véspera e um aviso se seu horário for confirmado, remarcado ou cancelado.',
     },
 };
 
