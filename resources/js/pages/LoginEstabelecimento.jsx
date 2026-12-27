@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import api from '../lib/api';
+import Estrutura from '../components/Estrutura';
 import { Link } from 'react-router-dom';
 
 export default function LoginEstabelecimento() {
@@ -30,9 +31,13 @@ export default function LoginEstabelecimento() {
     }
 
     return (
-        <div className="min-h-dvh flex flex-col justify-center px-6 py-10">
+        <Estrutura>
             <div className="max-w-sm mx-auto w-full">
-                <h1 className="titulo-grande mb-8">
+                <Link to="/app/entrar" className="btn-texto -ml-1.5 -mt-3 gap-0.5">
+                    <ChevronLeft size={20} />
+                    Voltar
+                </Link>
+                <h1 className="titulo mt-1 mb-6">
                     Painel
                 </h1>
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -72,14 +77,7 @@ export default function LoginEstabelecimento() {
                         {enviando ? 'Entrando…' : 'Entrar'}
                     </button>
                 </form>
-                <Link
-                    to="/app"
-                    className="btn-texto w-full gap-0.5 mt-4"
-                >
-                    <ChevronLeft size={20} />
-                    Voltar
-                </Link>
             </div>
-        </div>
+        </Estrutura>
     );
 }

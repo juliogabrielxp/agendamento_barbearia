@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, Mail } from 'lucide-react';
 import api from '../lib/api';
-import ImagemComFallback from '../components/ImagemComFallback';
+import Estrutura from '../components/Estrutura';
 import { lerPendente } from '../lib/agendamentoPendente';
 
 const ESPERA_PARA_REENVIAR = 60;
@@ -10,7 +10,6 @@ const ESPERA_PARA_REENVIAR = 60;
 const INPUT_CLASSE = 'campo';
 
 export default function Login() {
-    const [estabelecimento, setEstabelecimento] = useState(null);
     const [modo, setModo] = useState('entrar');
     const [form, setForm] = useState({ nome: '', email: '', email_confirmation: '', password: '', password_confirmation: '' });
     const [erros, setErros] = useState(() =>
@@ -34,10 +33,6 @@ export default function Login() {
     useEffect(() => {
         api.get('/api/me')
             .then(({ data }) => window.location.replace(data.estabelecimento ? '/app/painel' : '/app'))
-            .catch(() => {});
-
-        api.get('/api/estabelecimento')
-            .then(({ data }) => setEstabelecimento(data))
             .catch(() => {});
     }, []);
 
@@ -150,25 +145,22 @@ export default function Login() {
     }
 
     return (
-        <div className="min-h-dvh px-6 pt-3 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+        <Estrutura>
             <div className="max-w-sm mx-auto w-full">
                 {comEmail && !confirmando ? (
-                    <button type="button" onClick={voltarParaOpcoes} className="btn-texto -ml-1.5 gap-0.5">
+                    <button type="button" onClick={voltarParaOpcoes} className="btn-texto -ml-1.5 -mt-3 gap-0.5">
                         <ChevronLeft size={20} />
                         Voltar
                     </button>
                 ) : (
-                    <Link to="/app" className="btn-texto -ml-1.5 gap-0.5">
+                    <Link to="/app" className="btn-texto -ml-1.5 -mt-3 gap-0.5">
                         <ChevronLeft size={20} />
                         Voltar
                     </Link>
                 )}
 
-                <div className="flex flex-col items-center text-center mt-6 mb-8">
-                    {estabelecimento?.imagem_url && (
-                        <ImagemComFallback src={estabelecimento.imagem_url} nome={estabelecimento.nome} tamanho={72} />
-                    )}
-                    <h1 className="titulo-grande mt-4">
+                <div className="mt-1 mb-6">
+                    <h1 className="titulo">
                         {confirmando ? 'Confirmar e-mail' : criando ? 'Criar conta' : 'Entrar'}
                     </h1>
                     {confirmando && (
@@ -317,7 +309,7 @@ export default function Login() {
                     </>
                 )}
             </div>
-        </div>
+        </Estrutura>
     );
 }
 

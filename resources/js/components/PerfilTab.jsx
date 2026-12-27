@@ -2,7 +2,7 @@ import LogoutButton from './LogoutButton';
 
 export default function PerfilTab({ usuario }) {
     return (
-        <div className="cartao p-6 flex flex-col items-center gap-4 text-center">
+        <div className="flex flex-col items-start gap-4">
             {usuario.avatar && (
                 <img src={usuario.avatar} alt="" className="w-20 h-20 rounded-full" />
             )}
@@ -11,7 +11,7 @@ export default function PerfilTab({ usuario }) {
                 <p className="text-base text-texto-2 mt-1 break-all">{usuario.email}</p>
             </div>
 
-            <div className="w-full border-t border-separador pt-2 mt-2 flex justify-center">
+            <div className="w-full border-t border-separador pt-2">
                 <LogoutButton />
             </div>
         </div>

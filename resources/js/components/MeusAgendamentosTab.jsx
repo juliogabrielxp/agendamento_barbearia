@@ -62,17 +62,17 @@ export default function MeusAgendamentosTab() {
 
     return (
         <div>
-            <h1 className="titulo mb-4">Meus horários</h1>
+            <h1 className="titulo flex min-h-11 items-center mb-2">Meus horários</h1>
 
-            <div className="space-y-3">
+            <div className="divide-y divide-separador">
                 {agendamentos.map(agendamento => (
-                    <div key={agendamento.id} className="cartao py-3 pl-3 pr-2 flex items-center gap-3">
+                    <div key={agendamento.id} className="py-4 flex items-center gap-3">
                         <div className="bg-preenchimento text-texto text-sm font-semibold px-2.5 py-2 rounded-xl text-center shrink-0 min-w-16">
                             <div>{formatarData(agendamento.inicio)}</div>
                             <div className="text-sm font-medium text-texto-2 tabular-nums">{formatarHora(agendamento.inicio)}</div>
                         </div>
                         <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-texto text-base truncate">{agendamento.servico?.nome}</p>
+                            <p className="font-medium text-texto text-base truncate">{agendamento.servico?.nome}</p>
                             <p className="text-sm text-texto-2 truncate">
                                 {agendamento.profissional?.nome}
                                 {agendamento.status === 'pendente' && ' · pendente'}
@@ -86,7 +86,7 @@ export default function MeusAgendamentosTab() {
                         <button
                             onClick={() => handleCancelar(agendamento.id)}
                             disabled={cancelandoId === agendamento.id}
-                            className="btn-icone hover:text-perigo"
+                            className="btn-icone hover:text-perigo -mr-3"
                             aria-label="Cancelar agendamento"
                         >
                             <X size={20} />

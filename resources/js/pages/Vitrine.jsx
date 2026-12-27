@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../lib/api';
-import ImagemComFallback from '../components/ImagemComFallback';
+import Estrutura from '../components/Estrutura';
 import ImagemAmpliavel from '../components/ImagemAmpliavel';
 import {
     descreverDiasDeFuncionamento,
@@ -11,6 +11,7 @@ import {
     formatarPrecoDoServico,
     proximosDias,
 } from '../lib/formatar';
+import { MENU_DA_CLIENTE } from '../lib/menus';
 import { lerPendente, limparPendente, salvarPendente } from '../lib/agendamentoPendente';
 
 const DIAS = proximosDias(21);
@@ -163,6 +164,11 @@ export default function Vitrine() {
         if (dia) faixa.scrollLeft = dia.offsetLeft - faixa.offsetLeft - (faixa.clientWidth - dia.offsetWidth) / 2;
     }, [servicoId, profissionalId, data]);
 
+    function abrirAba(aba) {
+        if (aba === 'agendar') voltarAosServicos();
+        else navigate('/app/minha-conta', { state: { aba } });
+    }
+
     function irParaLogin(escolha) {
         salvarPendente(escolha);
         navigate('/app/entrar?motivo=agendar');
@@ -227,41 +233,53 @@ export default function Vitrine() {
         return <div className="min-h-dvh flex items-center justify-center text-texto-2 text-base">Carregando…</div>;
     }
 
+    // Cliente logada vê aqui o mesmo menu da área dela
+    const navegacao = conta?.cliente
+        ? { itens: MENU_DA_CLIENTE, ativo: 'agendar', onMudar: abrirAba }
+        : { acao: <AcessoDaConta conta={conta} /> };
+
     if (!servico) {
         return (
-            <div className="min-h-dvh max-w-xl mx-auto px-5 pb-[calc(2rem+env(safe-area-inset-bottom))]">
-                <nav className="flex justify-end pt-2 min-h-13">
-                    <AcessoDaConta conta={conta} />
-                </nav>
-
-                <Cabecalho estabelecimento={estabelecimento} />
-
-                <main className="mt-9">
-                    <h2 id="titulo-servicos" className="text-lg font-semibold text-texto">Escolha um serviço</h2>
-                    {estabelecimento.servicos.length === 0 ? (
-                        <p className="text-texto-2 text-base py-6">Nenhum serviço disponível.</p>
-                    ) : (
-                        <ul aria-labelledby="titulo-servicos" className="mt-1 divide-y divide-separador">
-                            {estabelecimento.servicos.map(item => (
-                                <LinhaDeServico key={item.id} servico={item} onEscolher={() => escolherServico(item.id)} />
-                            ))}
-                        </ul>
-                    )}
-                </main>
-            </div>
+            <Estrutura {...navegacao}>
+                <Contato estabelecimento={estabelecimento} />
+                <h1 id="titulo-servicos" className="titulo flex min-h-11 items-center">Serviços</h1>
+                {estabelecimento.servicos.length === 0 ? (
+                    <p className="text-texto-2 text-base py-6">Nenhum serviço disponível.</p>
+                ) : (
+                    <ul aria-labelledby="titulo-servicos" className="mt-2 divide-y divide-separador">
+                        {estabelecimento.servicos.map(item => (
+                            <LinhaDeServico key={item.id} servico={item} onEscolher={() => escolherServico(item.id)} />
+                        ))}
+                    </ul>
+                )}
+            </Estrutura>
         );
     }
 
-    return (
-        <div className={`min-h-dvh max-w-xl mx-auto px-5 ${horarioEscolhido ? 'pb-56' : 'pb-12'}`}>
-            <nav className="pt-2">
-                <button type="button" onClick={voltarAosServicos} className="btn-texto gap-0.5 -ml-1.5">
-                    <ChevronLeft size={20} /> Serviços
-                </button>
-            </nav>
+    const confirmacao = horarioEscolhido && (
+        <>
+            <p role="status" className="text-base font-semibold text-texto first-letter:uppercase">
+                {formatarDataHora(`${data} ${horarioEscolhido}`)}
+            </p>
+            {mensagem && <p role="alert" className="nota-erro mt-0.5">{mensagem.texto}</p>}
+            <button
+                onClick={confirmar}
+                disabled={enviando || conta === undefined}
+                className="btn btn-primario w-full min-h-[3.125rem] mt-3"
+            >
+                {textoDoBotao({ enviando, conta, pedido: servico.requer_confirmacao })}
+            </button>
+        </>
+    );
 
-            <header className="mt-3">
-                <h1 className="titulo-grande">{servico.nome}</h1>
+    return (
+        <Estrutura {...navegacao} rodape={confirmacao}>
+            <button type="button" onClick={voltarAosServicos} className="btn-texto gap-0.5 -ml-1.5 -mt-3">
+                <ChevronLeft size={20} /> Serviços
+            </button>
+
+            <header className="mt-1">
+                <h1 className="titulo">{servico.nome}</h1>
                 <p className="text-base text-texto-2 mt-1.5">
                     {formatarDuracao(servico.duracao_em_minutos)} · {formatarPrecoDoServico(servico)}
                 </p>
@@ -272,7 +290,7 @@ export default function Vitrine() {
                 )}
             </header>
 
-            <main>
+            <div>
                 {profissionaisDoServico.length > 1 && (
                     <Secao id="titulo-profissional" titulo="Profissional">
                         <div className="flex flex-wrap gap-2">
@@ -338,65 +356,38 @@ export default function Vitrine() {
                         </Secao>
                     </>
                 )}
-            </main>
-
-            {horarioEscolhido && (
-                <div className="surgir material fixed bottom-0 inset-x-0 z-10 border-t border-separador">
-                    <div className="max-w-xl mx-auto px-5 pt-3.5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-                        <p role="status" className="text-base font-semibold text-texto first-letter:uppercase">
-                            {formatarDataHora(`${data} ${horarioEscolhido}`)}
-                        </p>
-                        {mensagem && <p role="alert" className="nota-erro mt-0.5">{mensagem.texto}</p>}
-                        <button
-                            onClick={confirmar}
-                            disabled={enviando || conta === undefined}
-                            className="btn btn-primario w-full min-h-[3.125rem] mt-3"
-                        >
-                            {textoDoBotao({ enviando, conta, pedido: servico.requer_confirmacao })}
-                        </button>
-                    </div>
-                </div>
-            )}
-        </div>
+            </div>
+        </Estrutura>
     );
 }
 
 function textoDoBotao({ enviando, conta, pedido }) {
     if (enviando) return pedido ? 'Enviando…' : 'Agendando…';
-    if (!conta) return pedido ? 'Entrar para pedir' : 'Entrar para confirmar';
+    if (!conta) return 'Entrar para confirmar';
     return pedido ? 'Pedir horário' : 'Confirmar';
 }
 
 function AcessoDaConta({ conta }) {
     if (conta === undefined) return null;
-    if (conta?.estabelecimento) return <Link to="/app/painel" className="btn-texto">Painel</Link>;
-    if (conta?.cliente) return <Link to="/app/minha-conta" className="btn-texto">Meus horários</Link>;
-    return <Link to="/app/entrar" className="btn-texto">Entrar</Link>;
+    if (conta?.estabelecimento) return <Link to="/app/painel" className="btn-texto shrink-0">Painel</Link>;
+    return <Link to="/app/entrar" className="btn-texto shrink-0">Entrar</Link>;
 }
 
-function Cabecalho({ estabelecimento }) {
+function Contato({ estabelecimento }) {
     return (
-        <header className="mt-2">
-            {estabelecimento.imagem_url && (
-                <div className="mb-4">
-                    <ImagemComFallback src={estabelecimento.imagem_url} nome={estabelecimento.nome} tamanho={72} />
-                </div>
+        <address className="mb-5 pb-5 border-b border-separador not-italic space-y-0.5 text-base text-texto-2">
+            {estabelecimento.hora_abertura && (
+                <p>
+                    {descreverDiasDeFuncionamento(estabelecimento.dias_de_funcionamento)}, das {estabelecimento.hora_abertura} às {estabelecimento.hora_fechamento}
+                </p>
             )}
-            <h1 className="titulo-grande">{estabelecimento.nome}</h1>
-            <div className="mt-2 space-y-0.5 text-base text-texto-2">
-                {estabelecimento.hora_abertura && (
-                    <p>
-                        {descreverDiasDeFuncionamento(estabelecimento.dias_de_funcionamento)}, das {estabelecimento.hora_abertura} às {estabelecimento.hora_fechamento}
-                    </p>
-                )}
-                {estabelecimento.endereco && <p>{estabelecimento.endereco}</p>}
-                {estabelecimento.telefone && (
-                    <a href={`tel:${estabelecimento.telefone.replace(/\D/g, '')}`} className="inline-flex items-center min-h-11 -my-2 underline decoration-separador underline-offset-4 active:opacity-60">
-                        {estabelecimento.telefone}
-                    </a>
-                )}
-            </div>
-        </header>
+            {estabelecimento.endereco && <p>{estabelecimento.endereco}</p>}
+            {estabelecimento.telefone && (
+                <a href={`tel:${estabelecimento.telefone.replace(/\D/g, '')}`} className="inline-flex items-center min-h-11 -my-2 underline decoration-separador underline-offset-4 active:opacity-60">
+                    {estabelecimento.telefone}
+                </a>
+            )}
+        </address>
     );
 }
 

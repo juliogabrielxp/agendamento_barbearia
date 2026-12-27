@@ -6,7 +6,8 @@ import SeletorDeImagem from './SeletorDeImagem';
 import { formatarDuracao, formatarPrecoDoServico } from '../lib/formatar';
 
 export default function ServicosTab() {
-    const [servicos, setServicos] = useState([]);
+    // null = carregando: a lista vazia só é anunciada depois da resposta
+    const [servicos, setServicos] = useState(null);
     const [nome, setNome] = useState('');
     const [duracao, setDuracao] = useState('');
     const [preco, setPreco] = useState('');
@@ -18,7 +19,10 @@ export default function ServicosTab() {
     const [arquivoImagem, setArquivoImagem] = useState(null);
     const [chaveSeletor, setChaveSeletor] = useState(0);
 
+    const [adicionando, setAdicionando] = useState(false);
+
     const editando = servicoEmEdicao !== null;
+    const formularioAberto = adicionando || editando;
 
     function carregarServicos() {
         api.get('/api/servicos').then(response => setServicos(response.data));
@@ -27,6 +31,7 @@ export default function ServicosTab() {
     useEffect(() => { carregarServicos(); }, []);
 
     function limparFormulario() {
+        setAdicionando(false);
         setNome(''); setDuracao(''); setPreco('');
         setPodeAtravessarIntervalo(false);
         setRequerConfirmacao(false);
@@ -102,9 +107,16 @@ export default function ServicosTab() {
 
     return (
         <div>
-            <h1 className="titulo mb-4">Serviços</h1>
+            <div className="flex min-h-11 items-center justify-between gap-3 mb-2">
+                <h1 className="titulo">Serviços</h1>
+                {!formularioAberto && (
+                    <button type="button" onClick={() => setAdicionando(true)} className="btn btn-primario">Adicionar</button>
+                )}
+            </div>
 
-            <form onSubmit={handleSubmit} className="cartao p-4 mb-6 space-y-4">
+            {!formularioAberto && erro && <p role="alert" className="nota-erro mb-4">{erro}</p>}
+
+            {formularioAberto && <form onSubmit={handleSubmit} className="mb-8 space-y-4">
                 {editando && (
                     <p className="text-sm font-semibold text-texto">Editando: {servicoEmEdicao.nome}</p>
                 )}
@@ -161,26 +173,20 @@ export default function ServicosTab() {
                 <button type="submit" className="btn btn-primario w-full">
                     {editando ? 'Salvar' : 'Adicionar'}
                 </button>
-                {editando && (
-                    <button type="button" onClick={limparFormulario} className="btn-texto w-full -mt-2">
-                        Cancelar
-                    </button>
-                )}
+                <button type="button" onClick={limparFormulario} className="btn-texto w-full mt-1">Cancelar</button>
                 {erro && <p role="alert" className="nota-erro">{erro}</p>}
-            </form>
+            </form>}
 
-            <div className="space-y-3">
-                {servicos.map(servico => (
+            <div className="divide-y divide-separador">
+                {servicos?.map(servico => (
                     <div
                         key={servico.id}
-                        className={`cartao py-2.5 pl-3 pr-1.5 flex justify-between items-center gap-2 ${
-                            servicoEmEdicao?.id === servico.id ? 'ring-2 ring-acento' : ''
-                        }`}
+                        className="py-3 flex justify-between items-center gap-2"
                     >
                         <div className="flex items-center gap-3 min-w-0">
-                            <ImagemComFallback src={servico.imagem_url} nome={servico.nome} tamanho={52} redonda={false} />
+                            {servico.imagem_url && <ImagemComFallback src={servico.imagem_url} nome={servico.nome} tamanho={52} redonda={false} />}
                             <div className="min-w-0">
-                                <p className="font-semibold text-texto text-base truncate">{servico.nome}</p>
+                                <p className="font-medium text-texto text-base truncate">{servico.nome}</p>
                                 <p className="text-sm text-texto-2 mt-0.5">
                                     {formatarDuracao(servico.duracao_em_minutos)} · {formatarPrecoDoServico(servico)}
                                     {servico.pode_atravessar_intervalo && ' · atravessa o intervalo'}
@@ -188,7 +194,7 @@ export default function ServicosTab() {
                                 </p>
                             </div>
                         </div>
-                        <div className="flex items-center shrink-0">
+                        <div className="flex items-center shrink-0 -mr-3">
                             <button onClick={() => iniciarEdicao(servico)} className="btn-icone" aria-label="Editar serviço">
                                 <Pencil size={19} />
                             </button>
@@ -198,7 +204,7 @@ export default function ServicosTab() {
                         </div>
                     </div>
                 ))}
-                {servicos.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum serviço.</p>}
+                {servicos?.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum serviço.</p>}
             </div>
         </div>
     );
