@@ -73,9 +73,18 @@ export function usePushNotifications() {
 
             await api.post('/api/push/assinaturas', assinatura.toJSON());
             setEstado('ativo');
-        } catch {
+        } catch (e) {
+            console.error('Falha ao ativar notificações', e);
             if (assinatura) await assinatura.unsubscribe().catch(() => {});
-            setErro('Não foi possível ativar as notificações.');
+
+            // Sem assinatura, quem falhou foi o serviço de push do navegador, não o servidor
+            const detalhe = e?.response
+                ? `servidor respondeu ${e.response.status}`
+                : `${e?.name ?? 'Erro'}: ${e?.message ?? ''}`;
+            const dica = !assinatura && e?.name === 'AbortError'
+                ? ' Se estiver no Brave, ative "Usar os serviços do Google para mensagens push" nas configurações de privacidade. Em aba anônima não funciona.'
+                : '';
+            setErro(`Não foi possível ativar as notificações (${detalhe}).${dica}`);
             await atualizarEstado();
         }
     }, [atualizarEstado]);
