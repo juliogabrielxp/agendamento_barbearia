@@ -14,6 +14,9 @@ use Illuminate\View\View;
  */
 final class SpaController extends Controller
 {
+    /** Igual ao --color-fundo do app.css */
+    private const COR_DE_FUNDO = '#ffffff';
+
     public function show(Request $request): View
     {
         return view('spa', ['estabelecimento' => $this->estabelecimento($request)]);
@@ -22,7 +25,6 @@ final class SpaController extends Controller
     public function manifest(Request $request): JsonResponse
     {
         $estabelecimento = $this->estabelecimento($request);
-        $cores = $estabelecimento->coresDoTema();
 
         return response()->json([
             'name' => $estabelecimento->nome,
@@ -32,8 +34,8 @@ final class SpaController extends Controller
             'start_url' => '/app',
             'scope' => '/',
             'display' => 'standalone',
-            'background_color' => $cores['cor_do_app'],
-            'theme_color' => $cores['cor_do_app'],
+            'background_color' => self::COR_DE_FUNDO,
+            'theme_color' => self::COR_DE_FUNDO,
             'lang' => 'pt-BR',
             'icons' => [
                 ['src' => '/icons/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],

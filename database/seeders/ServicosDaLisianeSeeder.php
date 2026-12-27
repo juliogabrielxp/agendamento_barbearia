@@ -80,7 +80,6 @@ final class ServicosDaLisianeSeeder extends Seeder
             'email' => 'lisiane@exemplo.test',
             'telefone' => '(83) 99999-0000',
             'endereco' => 'Rua das Flores, 10',
-            'tema' => 'preto-dourado',
         ]);
         ProfissionalModel::create(['estabelecimento_id' => $estabelecimento->id, 'nome' => 'Lisiane']);
 
