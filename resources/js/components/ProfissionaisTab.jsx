@@ -81,7 +81,7 @@ export default function ProfissionaisTab() {
                     className="campo mb-4"
                     required
                 />
-                <p className="rotulo mb-2">Serviços que realiza</p>
+                <p className="rotulo mb-2">Serviços</p>
                 <div className="flex flex-wrap gap-2 mb-4">
                     {servicosDisponiveis.map(servico => (
                         <label key={servico.id} className={`inline-flex items-center min-h-11 px-4 rounded-full text-sm font-medium cursor-pointer select-none transition active:scale-95 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento ${
@@ -94,11 +94,11 @@ export default function ProfissionaisTab() {
                     {servicosDisponiveis.length === 0 && <p className="text-texto-2 text-sm">Cadastre serviços primeiro.</p>}
                 </div>
                 <button type="submit" className="btn btn-primario w-full">
-                    {editando ? 'Salvar alterações' : 'Adicionar profissional'}
+                    {editando ? 'Salvar' : 'Adicionar'}
                 </button>
                 {editando && (
                     <button type="button" onClick={limparFormulario} className="btn-texto w-full mt-1">
-                        Cancelar edição
+                        Cancelar
                     </button>
                 )}
                 {erro && <p role="alert" className="nota-erro mt-2">{erro}</p>}
@@ -115,7 +115,7 @@ export default function ProfissionaisTab() {
                         <div className="min-w-0">
                             <p className="font-semibold text-texto text-base truncate">{profissional.nome}</p>
                             <p className="text-sm text-texto-2 mt-0.5 truncate">
-                                {profissional.servicos?.map(s => s.nome).join(', ') || 'Nenhum serviço vinculado'}
+                                {profissional.servicos?.map(s => s.nome).join(', ') || 'Sem serviços'}
                             </p>
                         </div>
                         <div className="flex items-center shrink-0">
@@ -128,7 +128,7 @@ export default function ProfissionaisTab() {
                         </div>
                     </div>
                 ))}
-                {profissionais.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum profissional cadastrado ainda.</p>}
+                {profissionais.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum profissional.</p>}
             </div>
         </div>
     );

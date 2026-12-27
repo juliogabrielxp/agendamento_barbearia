@@ -99,7 +99,7 @@ final class DadosFicticiosSeeder extends Seeder
         $estabelecimento = EstabelecimentoModel::create([
             'user_id' => $dona->id,
             ...array_intersect_key($dados, array_flip([
-                'nome', 'dominio', 'email', 'telefone', 'endereco', 'tema', 'dias_de_funcionamento',
+                'nome', 'dominio', 'email', 'telefone', 'endereco', 'dias_de_funcionamento',
                 'hora_abertura', 'hora_fechamento', 'intervalo_inicio', 'intervalo_fim',
             ])),
         ]);
@@ -232,7 +232,6 @@ final class DadosFicticiosSeeder extends Seeder
                 'email' => 'dona.ipe@exemplo.test',
                 'telefone' => '(83) 98811-2233',
                 'endereco' => 'Rua das Flores, 210 - João Pessoa, PB',
-                'tema' => 'padrao',
                 'dias_de_funcionamento' => [2, 3, 4, 5, 6],
                 'hora_abertura' => '09:00',
                 'hora_fechamento' => '19:00',
@@ -258,7 +257,6 @@ final class DadosFicticiosSeeder extends Seeder
                 'email' => 'dono.navalha@exemplo.test',
                 'telefone' => '(83) 99644-1020',
                 'endereco' => 'Av. Epitácio Pessoa, 1500 - João Pessoa, PB',
-                'tema' => 'preto-dourado',
                 'dias_de_funcionamento' => [1, 2, 3, 4, 5, 6],
                 'hora_abertura' => '08:00',
                 'hora_fechamento' => '20:00',
@@ -284,7 +282,6 @@ final class DadosFicticiosSeeder extends Seeder
                 'email' => 'dona.petala@exemplo.test',
                 'telefone' => '(83) 98720-5566',
                 'endereco' => 'Rua Tabelião Stanislau Eloy, 88 - João Pessoa, PB',
-                'tema' => 'padrao',
                 'dias_de_funcionamento' => [1, 2, 3, 4, 5, 6],
                 'hora_abertura' => '09:00',
                 'hora_fechamento' => '18:00',
