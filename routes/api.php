@@ -3,6 +3,7 @@
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AgendamentoController;
 use App\Http\Controllers\Auth\MeController;
+use App\Http\Controllers\BloqueioDeAgendaController;
 use App\Http\Controllers\EstabelecimentoConfiguracaoController;
 use App\Http\Controllers\EstabelecimentoPerfilController;
 use App\Http\Controllers\EstabelecimentoPublicoController;
@@ -36,6 +37,10 @@ Route::middleware(['auth:sanctum', 'estabelecimento'])->group(function () {
     Route::apiResource('profissionais', ProfissionalController::class)->except(['show']);
 
     Route::get('/agenda', [AgendaController::class, 'index']);
+
+    Route::get('/bloqueios', [BloqueioDeAgendaController::class, 'index']);
+    Route::post('/bloqueios', [BloqueioDeAgendaController::class, 'store']);
+    Route::delete('/bloqueios/{id}', [BloqueioDeAgendaController::class, 'destroy'])->whereNumber('id');
 
     Route::get('/agenda/pendentes', [AgendaController::class, 'pendentes']);
 

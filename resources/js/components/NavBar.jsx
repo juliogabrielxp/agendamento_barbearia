@@ -1,8 +1,9 @@
-import { Calendar, Sparkles, Users, Settings } from 'lucide-react';
+import { Calendar, CalendarOff, Sparkles, Users, Settings } from 'lucide-react';
 import LogoutButton from './LogoutButton';
 
 const ITENS = [
     { id: 'agenda', label: 'Agenda', Icon: Calendar },
+    { id: 'folgas', label: 'Folgas', Icon: CalendarOff },
     { id: 'servicos', label: 'Serviços', Icon: Sparkles },
     { id: 'profissionais', label: 'Profissionais', Icon: Users },
     { id: 'configuracoes', label: 'Config', Icon: Settings },

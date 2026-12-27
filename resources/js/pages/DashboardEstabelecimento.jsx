@@ -4,6 +4,7 @@ import NavBar from '../components/NavBar';
 import ServicosTab from '../components/ServicosTab';
 import ProfissionaisTab from '../components/ProfissionaisTab';
 import AgendaTab from '../components/AgendaTab';
+import FolgasTab from '../components/FolgasTab';
 import ConfiguracoesTab from '../components/ConfiguracoesTab';
 
 export default function DashboardEstabelecimento() {
@@ -48,6 +49,7 @@ export default function DashboardEstabelecimento() {
                 {abaAtiva === 'servicos' && <ServicosTab />}
                 {abaAtiva === 'profissionais' && <ProfissionaisTab />}
                 {abaAtiva === 'agenda' && <AgendaTab />}
+                {abaAtiva === 'folgas' && <FolgasTab />}
                 {abaAtiva === 'configuracoes' && <ConfiguracoesTab />}
             </main>
         </div>

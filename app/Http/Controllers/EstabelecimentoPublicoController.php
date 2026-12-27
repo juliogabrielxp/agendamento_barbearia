@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Application\UseCases\ListarDiasFechadosUseCase;
 use App\Infrastructure\Persistence\Eloquent\ProfissionalModel;
 use App\Infrastructure\Persistence\Eloquent\ServicoModel;
 use Illuminate\Http\JsonResponse;
@@ -15,7 +16,10 @@ use Illuminate\Http\Request;
  */
 final class EstabelecimentoPublicoController extends Controller
 {
-    public function show(Request $request): JsonResponse
+    /** A vitrine oferece 21 dias; folga de sobra para o relógio do aparelho estar adiantado */
+    private const DIAS_FECHADOS_A_FRENTE = 30;
+
+    public function show(Request $request, ListarDiasFechadosUseCase $diasFechados): JsonResponse
     {
         $estabelecimento = $this->estabelecimento($request);
 
@@ -42,6 +46,12 @@ final class EstabelecimentoPublicoController extends Controller
             'hora_abertura' => $horario($estabelecimento->hora_abertura),
             'hora_fechamento' => $horario($estabelecimento->hora_fechamento),
             'dias_de_funcionamento' => $estabelecimento->expediente()->diasDeFuncionamento(),
+            // Só as datas: o motivo do bloqueio é da dona e não sai da vitrine
+            'dias_fechados' => $diasFechados->executar(
+                $estabelecimento->id,
+                $estabelecimento->expediente(),
+                self::DIAS_FECHADOS_A_FRENTE
+            ),
             'servicos' => $servicos->map(fn (ServicoModel $servico) => [
                 'id' => $servico->id,
                 'nome' => $servico->nome,

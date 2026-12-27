@@ -7,7 +7,9 @@ namespace Tests\Unit\Application;
 use App\Application\UseCases\AgendarHorarioInput;
 use App\Application\UseCases\AgendarHorarioUseCase;
 use App\Domain\Agendamento;
+use App\Domain\BloqueioDeAgenda;
 use App\Domain\Contracts\AgendamentoRepositoryInterface;
+use App\Domain\Contracts\BloqueioDeAgendaRepositoryInterface;
 use App\Domain\Contracts\RelogioInterface;
 use App\Domain\Contracts\TransacaoInterface;
 use App\Domain\Exceptions\AgendamentoInvalidoException;
@@ -32,14 +34,14 @@ class AgendarHorarioUseCaseTest extends TestCase
                 $this->chamadas[] = 'salvar';
             });
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado());
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra());
 
         // Act
         $useCase->executar($this->input('2026-08-10 10:00'));
 
-        // Assert: trava antes de ler, e ler/gravar dentro da mesma transação
+        // Assert: trava antes de ler (bloqueios e agenda), e ler/gravar dentro da mesma transação
         $this->assertSame(
-            ['inicio_transacao', 'travar', 'buscar', 'salvar', 'fim_transacao'],
+            ['inicio_transacao', 'travar', 'bloqueios', 'buscar', 'salvar', 'fim_transacao'],
             $this->chamadas
         );
     }
@@ -60,7 +62,7 @@ class AgendarHorarioUseCaseTest extends TestCase
         $repositorio->expects($this->never())
             ->method('salvar');
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado());
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra());
 
         // Assert
         $this->expectException(ConflitoDeHorarioException::class);
@@ -77,7 +79,7 @@ class AgendarHorarioUseCaseTest extends TestCase
             ->method('salvar')
             ->with($this->callback(fn (Agendamento $agendamento) => $agendamento->status() === 'pendente'));
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado());
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra());
 
         $agendamento = $useCase->executar($this->input('2026-08-10 10:00', requerConfirmacao: true));
 
@@ -92,7 +94,7 @@ class AgendarHorarioUseCaseTest extends TestCase
             ->method('salvar')
             ->with($this->callback(fn (Agendamento $agendamento) => $agendamento->status() === 'confirmado'));
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado());
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra());
 
         $this->assertSame('confirmado', $useCase->executar($this->input('2026-08-10 10:00'))->status());
     }
@@ -104,12 +106,48 @@ class AgendarHorarioUseCaseTest extends TestCase
 
         $repositorio->expects($this->never())->method('salvar');
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado());
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra());
 
         $this->expectException(AgendamentoInvalidoException::class);
         $this->expectExceptionMessage('não atende nesse dia');
 
         $useCase->executar($this->input('2026-08-09 10:00')); // domingo
+    }
+
+    public function test_nao_agenda_em_horario_bloqueado_e_confere_o_bloqueio_depois_de_travar(): void
+    {
+        $folga = new BloqueioDeAgenda(
+            estabelecimentoId: 1,
+            profissionalId: null,
+            inicio: new DateTimeImmutable('2026-08-10 09:00'),
+            fim: new DateTimeImmutable('2026-08-10 12:00'),
+        );
+        $repositorio = $this->repositorioQueRegistra(agendamentosDoDia: []);
+        $repositorio->expects($this->never())->method('salvar');
+
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra([$folga]));
+
+        try {
+            $useCase->executar($this->input('2026-08-10 10:00'));
+            $this->fail('Deveria recusar o horário bloqueado.');
+        } catch (ConflitoDeHorarioException $e) {
+            $this->assertSame('A agenda está fechada nesse horário.', $e->getMessage());
+        }
+
+        $this->assertSame(['inicio_transacao', 'travar', 'bloqueios'], $this->chamadas);
+    }
+
+    /** @param BloqueioDeAgenda[] $bloqueios */
+    private function bloqueiosQueRegistra(array $bloqueios = []): BloqueioDeAgendaRepositoryInterface
+    {
+        $repositorio = $this->createStub(BloqueioDeAgendaRepositoryInterface::class);
+        $repositorio->method('buscarDoProfissionalNoPeriodo')->willReturnCallback(function () use ($bloqueios) {
+            $this->chamadas[] = 'bloqueios';
+
+            return $bloqueios;
+        });
+
+        return $repositorio;
     }
 
     private function repositorioQueRegistra(array $agendamentosDoDia, ?Expediente $expediente = null): AgendamentoRepositoryInterface

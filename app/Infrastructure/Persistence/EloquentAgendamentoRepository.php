@@ -58,6 +58,25 @@ class EloquentAgendamentoRepository implements AgendamentoRepositoryInterface
         })->all();
     }
 
+    public function buscarAtivosDosProfissionaisNoPeriodo(array $profissionaisIds, DateTimeImmutable $de, DateTimeImmutable $ate): array
+    {
+        // Agendamento não passa da meia-noite (fica dentro do expediente), então começar
+        // até um dia antes de "de" basta para pegar quem ainda está em andamento
+        $registros = AgendamentoModel::query()
+            ->whereIn('profissional_id', $profissionaisIds)
+            ->where('status', '!=', 'cancelado')
+            ->where('inicio', '>', $de->modify('-1 day')->format('Y-m-d H:i:s'))
+            ->where('inicio', '<', $ate->format('Y-m-d H:i:s'))
+            ->orderBy('inicio')
+            ->get();
+
+        return $registros
+            ->map(fn (AgendamentoModel $registro) => $this->paraDominio($registro))
+            ->filter(fn (Agendamento $agendamento) => $agendamento->fim() > $de)
+            ->values()
+            ->all();
+    }
+
     public function salvar(Agendamento $agendamento): void
     {
         AgendamentoModel::create([

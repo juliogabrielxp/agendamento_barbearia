@@ -23,6 +23,15 @@ interface AgendamentoRepositoryInterface
     /** Agendamentos que ocupam a agenda no dia (cancelados não entram) */
     public function buscarPorProfissionalEData(int $profissionalId, \DateTimeImmutable $data): array;
 
+    /**
+     * Agendamentos que ocupam a agenda (cancelados não entram) dos profissionais
+     * e encostam no período [de, ate), com o id.
+     *
+     * @param  int[]  $profissionaisIds
+     * @return Agendamento[]
+     */
+    public function buscarAtivosDosProfissionaisNoPeriodo(array $profissionaisIds, \DateTimeImmutable $de, \DateTimeImmutable $ate): array;
+
     public function buscarPorId(int $agendamentoId): ?Agendamento;
 
     /**

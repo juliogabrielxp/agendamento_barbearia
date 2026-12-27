@@ -80,3 +80,53 @@ export function formatarDataPorExtenso(valor) {
         month: 'long',
     });
 }
+
+// "2030-01-10 14:00" (formato da API) -> Date no fuso do aparelho, sem passar por UTC
+function lerDataHora(valor) {
+    const [data, hora = '00:00'] = valor.split(' ');
+    const [ano, mes, dia] = data.split('-').map(Number);
+    const [h, m] = hora.split(':').map(Number);
+    return new Date(ano, mes - 1, dia, h, m);
+}
+
+// "qui, 10 jan"
+function diaCurto(data) {
+    const semana = data.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+    const mes = data.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+    return `${semana}, ${data.getDate()} ${mes}`;
+}
+
+function horaCurta(data) {
+    return data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+// "2030-01-10 14:00" -> "qui, 10 jan · 14:00"
+export function formatarDataHora(valor) {
+    const data = lerDataHora(valor);
+    return `${diaCurto(data)} · ${horaCurta(data)}`;
+}
+
+/**
+ * Período de agenda fechada, com o fim exclusivo que a API usa:
+ * 10/01 00:00 a 11/01 00:00 -> "qui, 10 jan · dia inteiro";
+ * 15/01 00:00 a 20/01 00:00 -> "ter, 15 jan a sáb, 19 jan";
+ * 10/01 14:00 a 10/01 16:00 -> "qui, 10 jan · 14:00 às 16:00".
+ */
+export function descreverBloqueio({ inicio, fim }) {
+    const de = lerDataHora(inicio);
+    const ate = lerDataHora(fim);
+    const meiaNoite = d => d.getHours() === 0 && d.getMinutes() === 0;
+
+    if (meiaNoite(de) && meiaNoite(ate)) {
+        const ultimoDia = new Date(ate.getFullYear(), ate.getMonth(), ate.getDate() - 1);
+        return ultimoDia.getTime() === de.getTime()
+            ? `${diaCurto(de)} · dia inteiro`
+            : `${diaCurto(de)} a ${diaCurto(ultimoDia)}`;
+    }
+
+    if (dataLocal(de) === dataLocal(ate)) {
+        return `${diaCurto(de)} · ${horaCurta(de)} às ${horaCurta(ate)}`;
+    }
+
+    return `${diaCurto(de)} ${horaCurta(de)} até ${diaCurto(ate)} ${horaCurta(ate)}`;
+}
