@@ -37,6 +37,7 @@ Route::middleware(['auth:sanctum', 'estabelecimento'])->group(function () {
     Route::apiResource('profissionais', ProfissionalController::class)->except(['show']);
 
     Route::get('/agenda', [AgendaController::class, 'index']);
+    Route::post('/agenda', [AgendaController::class, 'store']);
 
     Route::get('/bloqueios', [BloqueioDeAgendaController::class, 'index']);
     Route::post('/bloqueios', [BloqueioDeAgendaController::class, 'store']);

@@ -4,9 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Application\UseCases\AgendarPelaDonaInput;
+use App\Application\UseCases\AgendarPelaDonaUseCase;
 use App\Application\UseCases\AtualizarStatusAgendamentoUseCase;
+use App\Domain\Exceptions\AgendamentoInvalidoException;
+use App\Domain\Exceptions\ConflitoDeHorarioException;
+use App\Domain\Exceptions\TelefoneInvalidoException;
+use App\Domain\Telefone;
 use App\Infrastructure\Persistence\Eloquent\AgendamentoModel;
 use App\Infrastructure\Persistence\Eloquent\ProfissionalModel;
+use App\Infrastructure\Persistence\Eloquent\ServicoModel;
+use DateTimeImmutable;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,6 +62,51 @@ class AgendaController extends Controller
             ->get();
 
         return response()->json($pendentes);
+    }
+
+    /** A dona marca para um cliente sem conta. Não gera push: a notificação seria para ela mesma */
+    public function store(Request $request, AgendarPelaDonaUseCase $useCase): JsonResponse
+    {
+        $estabelecimento = $this->estabelecimentoDoDono($request);
+
+        $dados = $request->validate([
+            'cliente_nome' => 'required|string|max:255',
+            'cliente_telefone' => 'required|string|max:30',
+            'profissional_id' => 'required|integer',
+            'servico_id' => 'required|integer',
+            'inicio' => 'required|date_format:Y-m-d H:i',
+        ]);
+
+        // Serviço e profissional precisam ser do estabelecimento da dona
+        $servico = ServicoModel::where('estabelecimento_id', $estabelecimento->id)->find($dados['servico_id']);
+        if ($servico === null) {
+            return response()->json(['message' => AgendamentoInvalidoException::servicoInexistente()->getMessage()], 422);
+        }
+
+        $profissional = ProfissionalModel::where('estabelecimento_id', $estabelecimento->id)->find($dados['profissional_id']);
+        if ($profissional === null) {
+            return response()->json(['message' => AgendamentoInvalidoException::profissionalInexistente()->getMessage()], 422);
+        }
+
+        try {
+            $useCase->executar(new AgendarPelaDonaInput(
+                estabelecimentoId: $estabelecimento->id,
+                nomeDoCliente: $dados['cliente_nome'],
+                telefoneDoCliente: new Telefone($dados['cliente_telefone']),
+                profissionalId: $profissional->id,
+                servicoId: $servico->id,
+                duracaoEmMinutos: $servico->duracao_em_minutos,
+                preco: (string) $servico->preco,
+                inicio: new DateTimeImmutable($dados['inicio']),
+                podeAtravessarIntervalo: $servico->pode_atravessar_intervalo,
+            ));
+        } catch (ConflitoDeHorarioException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        } catch (AgendamentoInvalidoException|TelefoneInvalidoException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['message' => 'Horário marcado'], 201);
     }
 
     public function atualizarStatus(Request $request, int $id, AtualizarStatusAgendamentoUseCase $useCase): JsonResponse
