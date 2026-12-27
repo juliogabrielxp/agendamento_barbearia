@@ -3,14 +3,18 @@ import { Trash2, Pencil } from 'lucide-react';
 import api from '../lib/api';
 
 export default function ProfissionaisTab() {
-    const [profissionais, setProfissionais] = useState([]);
+    // null = carregando: a lista vazia só é anunciada depois da resposta
+    const [profissionais, setProfissionais] = useState(null);
     const [servicosDisponiveis, setServicosDisponiveis] = useState([]);
     const [nome, setNome] = useState('');
     const [servicosSelecionados, setServicosSelecionados] = useState([]);
     const [erro, setErro] = useState(null);
     const [profissionalEmEdicao, setProfissionalEmEdicao] = useState(null);
 
+    const [adicionando, setAdicionando] = useState(false);
+
     const editando = profissionalEmEdicao !== null;
+    const formularioAberto = adicionando || editando;
 
     function carregarDados() {
         api.get('/api/profissionais').then(response => setProfissionais(response.data));
@@ -26,6 +30,7 @@ export default function ProfissionaisTab() {
     }
 
     function limparFormulario() {
+        setAdicionando(false);
         setNome('');
         setServicosSelecionados([]);
         setProfissionalEmEdicao(null);
@@ -69,9 +74,16 @@ export default function ProfissionaisTab() {
 
     return (
         <div>
-            <h1 className="titulo mb-4">Profissionais</h1>
+            <div className="flex min-h-11 items-center justify-between gap-3 mb-2">
+                <h1 className="titulo">Profissionais</h1>
+                {!formularioAberto && (
+                    <button type="button" onClick={() => setAdicionando(true)} className="btn btn-primario">Adicionar</button>
+                )}
+            </div>
 
-            <form onSubmit={handleSubmit} className="cartao p-4 mb-6">
+            {!formularioAberto && erro && <p role="alert" className="nota-erro mb-4">{erro}</p>}
+
+            {formularioAberto && <form onSubmit={handleSubmit} className="mb-8">
                 {editando && (
                     <p className="text-sm font-semibold text-texto mb-3">Editando: {profissionalEmEdicao.nome}</p>
                 )}
@@ -96,29 +108,23 @@ export default function ProfissionaisTab() {
                 <button type="submit" className="btn btn-primario w-full">
                     {editando ? 'Salvar' : 'Adicionar'}
                 </button>
-                {editando && (
-                    <button type="button" onClick={limparFormulario} className="btn-texto w-full mt-1">
-                        Cancelar
-                    </button>
-                )}
+                <button type="button" onClick={limparFormulario} className="btn-texto w-full mt-1">Cancelar</button>
                 {erro && <p role="alert" className="nota-erro mt-2">{erro}</p>}
-            </form>
+            </form>}
 
-            <div className="space-y-3">
-                {profissionais.map(profissional => (
+            <div className="divide-y divide-separador">
+                {profissionais?.map(profissional => (
                     <div
                         key={profissional.id}
-                        className={`cartao py-2.5 pl-4 pr-1.5 flex justify-between items-center gap-2 ${
-                            profissionalEmEdicao?.id === profissional.id ? 'ring-2 ring-acento' : ''
-                        }`}
+                        className="py-3 flex justify-between items-center gap-2"
                     >
                         <div className="min-w-0">
-                            <p className="font-semibold text-texto text-base truncate">{profissional.nome}</p>
+                            <p className="font-medium text-texto text-base truncate">{profissional.nome}</p>
                             <p className="text-sm text-texto-2 mt-0.5 truncate">
                                 {profissional.servicos?.map(s => s.nome).join(', ') || 'Sem serviços'}
                             </p>
                         </div>
-                        <div className="flex items-center shrink-0">
+                        <div className="flex items-center shrink-0 -mr-3">
                             <button onClick={() => iniciarEdicao(profissional)} className="btn-icone" aria-label="Editar profissional">
                                 <Pencil size={19} />
                             </button>
@@ -128,7 +134,7 @@ export default function ProfissionaisTab() {
                         </div>
                     </div>
                 ))}
-                {profissionais.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum profissional.</p>}
+                {profissionais?.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum profissional.</p>}
             </div>
         </div>
     );

@@ -4,6 +4,7 @@ import api from '../lib/api';
 import LogoutButton from './LogoutButton';
 import SeletorDeImagem from './SeletorDeImagem';
 import AtivarNotificacoes from './AtivarNotificacoes';
+import { recarregarEstabelecimento } from '../hooks/useEstabelecimento';
 import { DIAS_DA_SEMANA } from '../lib/formatar';
 
 const ATALHOS = [
@@ -53,6 +54,7 @@ export default function ConfiguracoesTab({ onAbrir }) {
       formData.append('imagem', arquivo);
 
       await api.post('/api/perfil-estabelecimento/imagem', formData);
+      recarregarEstabelecimento();
     }
 
     function handleChange(campo, valor) {
@@ -73,6 +75,7 @@ export default function ConfiguracoesTab({ onAbrir }) {
 
         try {
             await api.put('/api/perfil-estabelecimento', form);
+            recarregarEstabelecimento();
             setSucesso(true);
         } catch (error) {
             if (error.response?.status === 422) {
@@ -121,18 +124,19 @@ export default function ConfiguracoesTab({ onAbrir }) {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="cartao divide-y divide-separador">
+        <div className="space-y-8">
+            <h1 className="titulo flex min-h-11 items-center mb-2">Config</h1>
+            <div className="divide-y divide-separador">
                 {ATALHOS.map(({ id, titulo, Icon }) => (
-                    <button key={id} type="button" onClick={() => onAbrir(id)} className="w-full flex items-center gap-3 px-4 py-3 text-left cursor-pointer transition active:opacity-50">
+                    <button key={id} type="button" onClick={() => onAbrir(id)} className="w-full flex items-center gap-3 py-4 text-left cursor-pointer transition active:opacity-50">
                         <Icon size={22} className="text-texto-2 shrink-0" />
-                        <span className="min-w-0 flex-1 text-base font-semibold text-texto">{titulo}</span>
+                        <span className="min-w-0 flex-1 text-base font-medium text-texto">{titulo}</span>
                         <ChevronRight size={20} className="text-texto-2 shrink-0" />
                     </button>
                 ))}
             </div>
 
-            <div className="cartao p-4">
+            <div>
                 <SeletorDeImagem
                     imagemAtualUrl={imagemUrl}
                     nome={form.nome}
@@ -145,9 +149,9 @@ export default function ConfiguracoesTab({ onAbrir }) {
             <AtivarNotificacoes />
 
             <div>
-                <h1 className="titulo mb-4">Dados</h1>
+                <h2 className="text-lg font-semibold text-texto mb-3">Dados</h2>
 
-                <form onSubmit={handleSubmit} className="cartao p-4 space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <label htmlFor="config-nome" className="rotulo">Nome</label>
                         <input
@@ -210,9 +214,9 @@ export default function ConfiguracoesTab({ onAbrir }) {
             </div>
 
             <div>
-                <h2 className="titulo mb-4">Horário de funcionamento</h2>
+                <h2 className="text-lg font-semibold text-texto mb-3">Horário de funcionamento</h2>
 
-                <form onSubmit={handleSubmitHorario} className="cartao p-4 space-y-4">
+                <form onSubmit={handleSubmitHorario} className="space-y-4">
                     <fieldset>
                         <legend className="rotulo">Dias</legend>
                         <div className="flex flex-wrap gap-2">
@@ -300,7 +304,7 @@ export default function ConfiguracoesTab({ onAbrir }) {
                 </form>
             </div>
 
-            <div className="cartao px-4 py-1 flex justify-center md:hidden">
+            <div className="border-t border-separador pt-2">
                 <LogoutButton />
             </div>
         </div>

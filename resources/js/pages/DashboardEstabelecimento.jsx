@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import api from '../lib/api';
-import NavBar from '../components/NavBar';
+import Estrutura from '../components/Estrutura';
+import { MENU_DO_PAINEL } from '../lib/menus';
 import ServicosTab from '../components/ServicosTab';
 import ProfissionaisTab from '../components/ProfissionaisTab';
 import AgendaTab from '../components/AgendaTab';
@@ -57,17 +58,9 @@ export default function DashboardEstabelecimento() {
     }
 
     return (
-        <div className="min-h-dvh">
-            <header className="material fixed top-0 inset-x-0 md:left-56 z-10 h-16 border-b border-separador px-4 md:px-8 flex items-center gap-3">
-                {dados.user.avatar && <img src={dados.user.avatar} alt="" className="size-9 rounded-full" />}
-                <p className="font-semibold text-texto text-base leading-tight truncate">{dados.estabelecimento?.nome ?? dados.user.nome}</p>
-            </header>
-
-            <NavBar abaAtiva={abaAtiva} onMudarAba={mudarAba} />
-
-            <main className="pt-22 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-10 px-4 md:pl-64 md:pr-8 max-w-2xl md:max-w-4xl">
+        <Estrutura itens={MENU_DO_PAINEL} ativo={abaAtiva} onMudar={mudarAba}>
                 {subtela && (
-                    <button type="button" onClick={voltar} className="btn-texto gap-0.5 -ml-2 mb-2">
+                    <button type="button" onClick={voltar} className="btn-texto gap-0.5 -ml-1.5 -mt-3 mb-1">
                         <ChevronLeft size={20} />
                         {abaAtiva === 'agenda' ? 'Agenda' : 'Config'}
                     </button>
@@ -80,7 +73,6 @@ export default function DashboardEstabelecimento() {
                 )}
                 {!subtela && abaAtiva === 'servicos' && <ServicosTab />}
                 {!subtela && abaAtiva === 'configuracoes' && <ConfiguracoesTab onAbrir={tela => abrirSubtela(tela)} />}
-            </main>
-        </div>
+        </Estrutura>
     );
 }

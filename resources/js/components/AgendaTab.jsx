@@ -87,7 +87,7 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
 
     return (
         <div>
-            <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="flex min-h-11 items-center justify-between gap-3 mb-2">
                 <h1 className="titulo">Agenda</h1>
                 {!marcando && (
                     <button type="button" onClick={abrirFormulario} className="btn btn-primario">Marcar horário</button>
@@ -105,10 +105,10 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
 
             {pendentes.length > 0 && (
                 <section aria-labelledby="titulo-pendentes" className="mb-6">
-                    <h2 id="titulo-pendentes" className="text-base font-semibold text-texto mb-3">
+                    <h2 id="titulo-pendentes" className="text-base font-semibold text-texto ">
                         Pedidos ({pendentes.length})
                     </h2>
-                    <div className="space-y-3">
+                    <div className="divide-y divide-separador">
                         {pendentes.map(pedido => (
                             <CartaoDeAgendamento
                                 key={pedido.id}
@@ -125,7 +125,7 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
 
             {erro && <p role="alert" className="nota-erro mb-4">{erro}</p>}
 
-            <div className="cartao p-4 mb-6">
+            <div className="mb-2">
                 <label htmlFor="agenda-data" className="rotulo">Dia</label>
                 <div className="flex flex-wrap items-center gap-x-4">
                     <input id="agenda-data" type="date" value={data} onChange={e => setData(e.target.value)} className="campo w-auto" />
@@ -147,7 +147,7 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
             {carregando ? (
                 <p className="text-texto-2 text-base text-center py-10">Carregando…</p>
             ) : (
-                <div className="space-y-3">
+                <div className="divide-y divide-separador">
                     {agendamentos.map(agendamento => (
                         <CartaoDeAgendamento
                             key={agendamento.id}
@@ -169,14 +169,14 @@ function CartaoDeAgendamento({ agendamento, mostrarDia = false, ocupado, onAtual
     const status = STATUS_CONFIG[agendamento.status] ?? STATUS_CONFIG.confirmado;
 
     return (
-        <div className="cartao p-4">
+        <div className="py-4">
             <div className="flex items-center gap-3">
                 <div className="bg-preenchimento text-texto text-base font-semibold tabular-nums px-2.5 py-1.5 rounded-lg shrink-0 text-center">
                     {mostrarDia && <span className="block text-xs font-medium text-texto-2">{formatarDia(agendamento.inicio)}</span>}
                     {formatarHora(agendamento.inicio)}
                 </div>
                 <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-texto text-base truncate">{agendamento.servico?.nome}</p>
+                    <p className="font-medium text-texto text-base truncate">{agendamento.servico?.nome}</p>
                     <p className="text-sm text-texto-2 truncate">{agendamento.cliente?.nome} · {agendamento.profissional?.nome}</p>
                     {agendamento.cliente?.telefone && (
                         <a href={`tel:${agendamento.cliente.telefone}`} className="text-sm font-medium text-acento tabular-nums">
@@ -204,7 +204,7 @@ function CartaoDeAgendamento({ agendamento, mostrarDia = false, ocupado, onAtual
             )}
 
             {!remarcando && agendamento.status === 'pendente' && (
-                <div className="flex gap-2 mt-4 pt-4 border-t border-separador">
+                <div className="flex gap-2 mt-3">
                     <button onClick={() => onAtualizar(agendamento.id, 'confirmado')} disabled={ocupado} className="btn btn-primario flex-1 px-2">
                         Confirmar
                     </button>
@@ -218,7 +218,7 @@ function CartaoDeAgendamento({ agendamento, mostrarDia = false, ocupado, onAtual
             )}
 
             {!remarcando && agendamento.status === 'confirmado' && (
-                <div className="flex gap-2 mt-4 pt-4 border-t border-separador">
+                <div className="flex gap-2 mt-3">
                     <button onClick={() => onAtualizar(agendamento.id, 'concluido')} disabled={ocupado} className="btn btn-primario flex-1 px-2">
                         Concluir
                     </button>

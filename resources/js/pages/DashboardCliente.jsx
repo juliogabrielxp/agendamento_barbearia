@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import api from '../lib/api';
-import NavBarCliente from '../components/NavBarCliente';
+import Estrutura from '../components/Estrutura';
+import { MENU_DA_CLIENTE } from '../lib/menus';
 import MeusAgendamentosTab from '../components/MeusAgendamentosTab';
 import PerfilTab from '../components/PerfilTab';
 
@@ -12,7 +13,7 @@ export default function DashboardCliente() {
     const [erro, setErro] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
-    const [abaAtiva, setAbaAtiva] = useState('meus-agendamentos');
+    const [abaAtiva, setAbaAtiva] = useState(location.state?.aba ?? 'meus-agendamentos');
     const [feedback, setFeedback] = useState(() =>
         location.state?.feedback ? { tipo: 'sucesso', texto: location.state.feedback } : null
     );
@@ -32,7 +33,7 @@ export default function DashboardCliente() {
 
     useEffect(() => {
         // Não repete o aviso se a pessoa recarregar a página
-        if (location.state?.feedback) navigate(location.pathname, { replace: true, state: null });
+        if (location.state) navigate(location.pathname, { replace: true, state: null });
     }, []);
 
     function mudarAba(aba) {
@@ -57,16 +58,10 @@ export default function DashboardCliente() {
     }
 
     return (
-        <div className="min-h-dvh">
-            <header className="material fixed top-0 inset-x-0 md:left-56 z-10 h-16 border-b border-separador px-4 md:px-8 flex items-center gap-3">
-                {dados.user.avatar && <img src={dados.user.avatar} alt="" className="size-9 rounded-full" />}
-                <p className="font-semibold text-texto text-base leading-tight truncate">{dados.user.nome}</p>
-            </header>
-
-            <NavBarCliente abaAtiva={abaAtiva} onMudarAba={mudarAba} />
+        <Estrutura itens={MENU_DA_CLIENTE} ativo={abaAtiva} onMudar={mudarAba}>
 
             {feedback && (
-                <div className="fixed top-20 inset-x-4 md:left-64 md:right-auto md:max-w-md z-20">
+                <div className="fixed top-17 inset-x-5 mx-auto max-w-[33.5rem] z-20">
                     <div role="status" className="surgir material flex items-center gap-3 rounded-2xl px-4 py-3.5 text-base font-medium text-texto shadow-flutuante">
                         {feedback.tipo === 'sucesso'
                             ? <CircleCheck size={22} className="text-sucesso shrink-0" />
@@ -76,10 +71,8 @@ export default function DashboardCliente() {
                 </div>
             )}
 
-            <main className="pt-22 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-10 px-4 md:pl-64 md:pr-8 max-w-2xl md:max-w-4xl">
-                {abaAtiva === 'meus-agendamentos' && <MeusAgendamentosTab />}
-                {abaAtiva === 'perfil' && <PerfilTab usuario={dados.user} />}
-            </main>
-        </div>
+            {abaAtiva === 'meus-agendamentos' && <MeusAgendamentosTab />}
+            {abaAtiva === 'perfil' && <PerfilTab usuario={dados.user} />}
+        </Estrutura>
     );
 }

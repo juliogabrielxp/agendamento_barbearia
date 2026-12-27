@@ -72,7 +72,7 @@ export default function NovoAgendamento({ dataInicial, onMarcado, onFechar }) {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="cartao p-4 mb-6 space-y-4">
+        <form onSubmit={handleSubmit} className="mb-8 space-y-4">
             <h2 className="text-base font-semibold text-texto">Marcar horário</h2>
 
             <div>

@@ -12,7 +12,8 @@ function diaSeguinte(valor) {
 const FORM_VAZIO = { profissional_id: '', diaInteiro: true, data_inicio: '', data_fim: '', hora_inicio: '', hora_fim: '', motivo: '' };
 
 export default function FolgasTab({ dataInicial = dataLocal() }) {
-    const [bloqueios, setBloqueios] = useState([]);
+    // null = carregando: a lista vazia só é anunciada depois da resposta
+    const [bloqueios, setBloqueios] = useState(null);
     const [profissionais, setProfissionais] = useState([]);
     const [form, setForm] = useState({ ...FORM_VAZIO, data_inicio: dataInicial, data_fim: dataInicial });
     const [salvando, setSalvando] = useState(false);
@@ -76,7 +77,7 @@ export default function FolgasTab({ dataInicial = dataLocal() }) {
         <div>
             <h1 className="titulo mb-4">Folgas</h1>
 
-            <form onSubmit={handleSubmit} className="cartao p-4 mb-6 space-y-4">
+            <form onSubmit={handleSubmit} className="mb-8 space-y-4">
                 <div className="flex gap-2" role="group" aria-label="Duração do bloqueio">
                     {[{ valor: true, label: 'Dia inteiro' }, { valor: false, label: 'Algumas horas' }].map(opcao => (
                         <button
@@ -155,7 +156,7 @@ export default function FolgasTab({ dataInicial = dataLocal() }) {
 
             {afetados.length > 0 && (
                 <div role="status" className="cartao p-4 mb-6 border-l-4 border-aviso">
-                    <p className="font-semibold text-texto text-base mb-1">
+                    <p className="font-medium text-texto text-base mb-1">
                         {afetados.length === 1 ? 'Já existe 1 agendamento' : `Já existem ${afetados.length} agendamentos`} nesse período
                     </p>
                     <p className="text-sm text-texto-2 mb-3">Eles continuam marcados.</p>
@@ -170,23 +171,23 @@ export default function FolgasTab({ dataInicial = dataLocal() }) {
                 </div>
             )}
 
-            <h2 className="text-base font-semibold text-texto mb-3">Próximas folgas</h2>
-            <div className="space-y-3">
-                {bloqueios.map(bloqueio => (
-                    <div key={bloqueio.id} className="cartao py-2.5 pl-4 pr-1.5 flex justify-between items-center gap-2">
+            <h2 className="text-base font-semibold text-texto mb-1">Próximas folgas</h2>
+            <div className="divide-y divide-separador">
+                {bloqueios?.map(bloqueio => (
+                    <div key={bloqueio.id} className="py-3 flex justify-between items-center gap-2">
                         <div className="min-w-0">
-                            <p className="font-semibold text-texto text-base">{descreverBloqueio(bloqueio)}</p>
+                            <p className="font-medium text-texto text-base">{descreverBloqueio(bloqueio)}</p>
                             <p className="text-sm text-texto-2 mt-0.5 truncate">
                                 {[bloqueio.profissional_nome ?? (profissionais.length > 1 ? 'Todo o estabelecimento' : null), bloqueio.motivo]
                                     .filter(Boolean).join(' · ') || 'Agenda fechada'}
                             </p>
                         </div>
-                        <button onClick={() => handleExcluir(bloqueio.id)} className="btn-icone hover:text-perigo shrink-0" aria-label="Reabrir agenda nesse período">
+                        <button onClick={() => handleExcluir(bloqueio.id)} className="btn-icone hover:text-perigo shrink-0 -mr-3" aria-label="Reabrir agenda nesse período">
                             <Trash2 size={19} />
                         </button>
                     </div>
                 ))}
-                {bloqueios.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhuma folga.</p>}
+                {bloqueios?.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhuma folga.</p>}
             </div>
         </div>
     );

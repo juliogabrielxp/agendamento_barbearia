@@ -45,7 +45,7 @@ export default function RemarcarAgendamento({ agendamento, onRemarcado, onFechar
     }
 
     return (
-        <form onSubmit={handleSubmit} className="mt-4 pt-4 border-t border-separador space-y-3">
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
             <div>
                 <label htmlFor={`${id}-data`} className="rotulo">Novo dia</label>
                 <input id={`${id}-data`} type="date" required min={hoje} value={data}

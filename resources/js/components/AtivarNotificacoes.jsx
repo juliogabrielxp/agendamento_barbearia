@@ -36,7 +36,7 @@ export default function AtivarNotificacoes({ publico = 'dona', convite = false }
             : publico === 'cliente' && CONVITE_DO_CLIENTE;
 
     return (
-        <div className="cartao p-4">
+        <div>
             <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-preenchimento flex items-center justify-center shrink-0">
                     {estado === 'ativo'
