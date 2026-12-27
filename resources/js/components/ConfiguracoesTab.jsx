@@ -4,6 +4,7 @@ import api from '../lib/api';
 import LogoutButton from './LogoutButton';
 import SeletorDeImagem from './SeletorDeImagem';
 import AtivarNotificacoes from './AtivarNotificacoes';
+import { recarregarEstabelecimento } from '../hooks/useEstabelecimento';
 import { DIAS_DA_SEMANA } from '../lib/formatar';
 
 const ATALHOS = [
@@ -53,6 +54,7 @@ export default function ConfiguracoesTab({ onAbrir }) {
       formData.append('imagem', arquivo);
 
       await api.post('/api/perfil-estabelecimento/imagem', formData);
+      recarregarEstabelecimento();
     }
 
     function handleChange(campo, valor) {
@@ -73,6 +75,7 @@ export default function ConfiguracoesTab({ onAbrir }) {
 
         try {
             await api.put('/api/perfil-estabelecimento', form);
+            recarregarEstabelecimento();
             setSucesso(true);
         } catch (error) {
             if (error.response?.status === 422) {
