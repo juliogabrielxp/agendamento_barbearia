@@ -62,7 +62,6 @@ export default function SeletorDeImagem({
                     tamanho={tamanho}
                     redonda={redonda}
                 />
-                <div>
                     <button
                         type="button"
                         onClick={() => inputRef.current?.click()}
@@ -72,8 +71,6 @@ export default function SeletorDeImagem({
                         <Camera size={16} />
                         {enviando ? 'Enviando...' : rotulo}
                     </button>
-                    <p className="text-sm text-texto-2 mt-1.5">JPG, PNG ou WebP, até {TAMANHO_MAXIMO_MB} MB</p>
-                </div>
             </div>
 
             {erro && <p role="alert" className="nota-erro mt-2">{erro}</p>}

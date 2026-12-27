@@ -4,9 +4,7 @@ import { usePushNotifications } from '../hooks/usePushNotifications';
 const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
 const DESCRICOES = {
-    ativo: 'Este aparelho recebe um aviso a cada novo agendamento.',
-    inativo: 'Receba um aviso neste aparelho sempre que um cliente agendar.',
-    bloqueado: 'As notificações estão bloqueadas neste navegador. Libere nas configurações do site e volte aqui.',
+    bloqueado: 'Bloqueadas neste navegador. Libere nas configurações do site.',
 };
 
 export default function AtivarNotificacoes() {
@@ -16,21 +14,21 @@ export default function AtivarNotificacoes() {
 
     const descricao = estado === 'nao-suportado'
         ? (ehIOS
-            ? 'No iPhone, instale o app primeiro: toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o app por lá.'
-            : 'Este navegador não suporta notificações.')
+            ? 'No iPhone: Compartilhar › Adicionar à Tela de Início, e abra por lá.'
+            : 'Sem suporte neste navegador.')
         : DESCRICOES[estado];
 
     return (
         <div className="cartao p-4">
-            <div className="flex items-start gap-3">
+            <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-preenchimento flex items-center justify-center shrink-0">
                     {estado === 'ativo'
                         ? <Bell size={20} className="text-texto" />
                         : <BellOff size={20} className="text-texto-3" />}
                 </div>
                 <div className="min-w-0 flex-1">
-                    <p className="text-base font-semibold text-texto">Notificações de novos agendamentos</p>
-                    <p className="text-sm text-texto-2 mt-0.5">{descricao}</p>
+                    <p className="text-base font-semibold text-texto">Notificações</p>
+                    {descricao && <p className="text-sm text-texto-2 mt-0.5">{descricao}</p>}
                     {erro && <p role="alert" className="nota-erro mt-1">{erro}</p>}
                 </div>
             </div>
@@ -40,7 +38,7 @@ export default function AtivarNotificacoes() {
                     onClick={ativar}
                     className="btn btn-primario mt-4 w-full"
                 >
-                    Ativar notificações
+                    Ativar
                 </button>
             )}
 
@@ -49,7 +47,7 @@ export default function AtivarNotificacoes() {
                     onClick={desativar}
                     className="btn btn-secundario mt-4 w-full"
                 >
-                    Desativar neste aparelho
+                    Desativar
                 </button>
             )}
         </div>

@@ -72,15 +72,6 @@ export function proximosDias(quantidade) {
     });
 }
 
-export function formatarDataPorExtenso(valor) {
-    const [ano, mes, dia] = valor.split('-').map(Number);
-    return new Date(ano, mes - 1, dia).toLocaleDateString('pt-BR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-    });
-}
-
 // "2030-01-10 14:00" (formato da API) -> Date no fuso do aparelho, sem passar por UTC
 function lerDataHora(valor) {
     const [data, hora = '00:00'] = valor.split(' ');

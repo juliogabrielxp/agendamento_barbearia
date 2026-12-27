@@ -19,7 +19,6 @@ export default function ServicosTab() {
     const [chaveSeletor, setChaveSeletor] = useState(0);
 
     const editando = servicoEmEdicao !== null;
-    const duracaoMudou = editando && Number(duracao) !== servicoEmEdicao.duracao_em_minutos;
 
     function carregarServicos() {
         api.get('/api/servicos').then(response => setServicos(response.data));
@@ -145,35 +144,26 @@ export default function ServicosTab() {
                     marcada={podeAtravessarIntervalo}
                     onMudar={setPodeAtravessarIntervalo}
                     titulo="Pode atravessar o intervalo"
-                    descricao="Para serviços longos, como tranças: podem passar por cima do horário de almoço, só não começam dentro dele."
                 />
 
                 <Opcao
                     marcada={precoAPartirDe}
                     onMudar={setPrecoAPartirDe}
                     titulo="Preço “a partir de”"
-                    descricao="Quando o valor final depende da cliente (comprimento ou volume do cabelo, por exemplo). A vitrine mostra “a partir de” antes do preço."
                 />
 
                 <Opcao
                     marcada={requerConfirmacao}
                     onMudar={setRequerConfirmacao}
-                    titulo="Precisa da minha confirmação"
-                    descricao="A cliente pede o horário e ele fica guardado. Você confirma ou recusa na Agenda. Os outros serviços continuam confirmados na hora."
+                    titulo="Precisa de confirmação"
                 />
 
-                {duracaoMudou && (
-                    <p className="text-sm text-aviso bg-aviso/12 rounded-xl px-3.5 py-2.5">
-                        Alterar a duração muda o tempo ocupado dos agendamentos futuros deste serviço.
-                    </p>
-                )}
-
                 <button type="submit" className="btn btn-primario w-full">
-                    {editando ? 'Salvar alterações' : 'Adicionar serviço'}
+                    {editando ? 'Salvar' : 'Adicionar'}
                 </button>
                 {editando && (
                     <button type="button" onClick={limparFormulario} className="btn-texto w-full -mt-2">
-                        Cancelar edição
+                        Cancelar
                     </button>
                 )}
                 {erro && <p role="alert" className="nota-erro">{erro}</p>}
@@ -194,7 +184,7 @@ export default function ServicosTab() {
                                 <p className="text-sm text-texto-2 mt-0.5">
                                     {formatarDuracao(servico.duracao_em_minutos)} · {formatarPrecoDoServico(servico)}
                                     {servico.pode_atravessar_intervalo && ' · atravessa o intervalo'}
-                                    {servico.requer_confirmacao && ' · você confirma'}
+                                    {servico.requer_confirmacao && ' · sob confirmação'}
                                 </p>
                             </div>
                         </div>
@@ -208,13 +198,13 @@ export default function ServicosTab() {
                         </div>
                     </div>
                 ))}
-                {servicos.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum serviço cadastrado ainda.</p>}
+                {servicos.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum serviço.</p>}
             </div>
         </div>
     );
 }
 
-function Opcao({ marcada, onMudar, titulo, descricao }) {
+function Opcao({ marcada, onMudar, titulo }) {
     return (
         <label className="flex items-start gap-3 py-1 cursor-pointer">
             <input
@@ -223,10 +213,7 @@ function Opcao({ marcada, onMudar, titulo, descricao }) {
                 onChange={e => onMudar(e.target.checked)}
                 className="mt-0.5 size-5 shrink-0 accent-acento"
             />
-            <span>
-                <span className="block text-base font-medium text-texto">{titulo}</span>
-                <span className="block text-sm text-texto-2 mt-0.5">{descricao}</span>
-            </span>
+            <span className="text-base text-texto">{titulo}</span>
         </label>
     );
 }

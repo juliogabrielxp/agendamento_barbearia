@@ -74,8 +74,7 @@ export default function FolgasTab({ dataInicial = dataLocal() }) {
 
     return (
         <div>
-            <h1 className="titulo mb-1">Folgas</h1>
-            <p className="text-texto-2 text-sm mb-4">Feche a agenda num dia ou num período. As clientes não conseguem marcar nesse horário.</p>
+            <h1 className="titulo mb-4">Folgas</h1>
 
             <form onSubmit={handleSubmit} className="cartao p-4 mb-6 space-y-4">
                 <div className="flex gap-2" role="group" aria-label="Duração do bloqueio">
@@ -132,7 +131,7 @@ export default function FolgasTab({ dataInicial = dataLocal() }) {
                 {/* Com uma profissional só, fechar a agenda dela é o mesmo que fechar o estabelecimento */}
                 {profissionais.length > 1 && (
                     <div>
-                        <label htmlFor="folga-profissional" className="rotulo">Quem fica sem atender</label>
+                        <label htmlFor="folga-profissional" className="rotulo">Profissional</label>
                         <select id="folga-profissional" value={form.profissional_id}
                             onChange={e => alterar('profissional_id', e.target.value)} className="campo">
                             <option value="">Todo o estabelecimento</option>
@@ -142,8 +141,8 @@ export default function FolgasTab({ dataInicial = dataLocal() }) {
                 )}
 
                 <div>
-                    <label htmlFor="folga-motivo" className="rotulo">Motivo (opcional, só você vê)</label>
-                    <input id="folga-motivo" type="text" maxLength={120} placeholder="Férias, feriado, consulta…" value={form.motivo}
+                    <label htmlFor="folga-motivo" className="rotulo">Motivo (opcional)</label>
+                    <input id="folga-motivo" type="text" maxLength={120} value={form.motivo}
                         onChange={e => alterar('motivo', e.target.value)} className="campo" />
                 </div>
 
@@ -159,7 +158,7 @@ export default function FolgasTab({ dataInicial = dataLocal() }) {
                     <p className="font-semibold text-texto text-base mb-1">
                         {afetados.length === 1 ? 'Já existe 1 agendamento' : `Já existem ${afetados.length} agendamentos`} nesse período
                     </p>
-                    <p className="text-sm text-texto-2 mb-3">Eles continuam marcados. Fale com cada cliente e cancele pela Agenda, se for o caso.</p>
+                    <p className="text-sm text-texto-2 mb-3">Eles continuam marcados.</p>
                     <ul className="space-y-1">
                         {afetados.map(a => (
                             <li key={a.id} className="text-sm text-texto">
@@ -187,7 +186,7 @@ export default function FolgasTab({ dataInicial = dataLocal() }) {
                         </button>
                     </div>
                 ))}
-                {bloqueios.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhuma folga marcada.</p>}
+                {bloqueios.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhuma folga.</p>}
             </div>
         </div>
     );

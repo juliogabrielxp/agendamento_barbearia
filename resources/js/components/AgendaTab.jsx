@@ -5,7 +5,7 @@ import RemarcarAgendamento from './RemarcarAgendamento';
 import { dataLocal, descreverBloqueio, formatarDataHora, formatarTelefone } from '../lib/formatar';
 
 const STATUS_CONFIG = {
-    pendente: { label: 'Aguardando você', className: 'bg-aviso/12 text-aviso' },
+    pendente: { label: 'Pendente', className: 'bg-aviso/12 text-aviso' },
     confirmado: { label: 'Confirmado', className: 'bg-info/12 text-info' },
     concluido: { label: 'Concluído', className: 'bg-sucesso/12 text-sucesso' },
     cancelado: { label: 'Cancelado', className: 'bg-perigo/12 text-perigo' },
@@ -106,7 +106,7 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
             {pendentes.length > 0 && (
                 <section aria-labelledby="titulo-pendentes" className="mb-6">
                     <h2 id="titulo-pendentes" className="text-base font-semibold text-texto mb-3">
-                        Pedidos para confirmar ({pendentes.length})
+                        Pedidos ({pendentes.length})
                     </h2>
                     <div className="space-y-3">
                         {pendentes.map(pedido => (
@@ -126,11 +126,11 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
             {erro && <p role="alert" className="nota-erro mb-4">{erro}</p>}
 
             <div className="cartao p-4 mb-6">
-                <label htmlFor="agenda-data" className="rotulo">Ver agenda do dia</label>
+                <label htmlFor="agenda-data" className="rotulo">Dia</label>
                 <div className="flex flex-wrap items-center gap-x-4">
                     <input id="agenda-data" type="date" value={data} onChange={e => setData(e.target.value)} className="campo w-auto" />
                     {data >= dataLocal() && (
-                        <button type="button" onClick={() => onFecharDia(data)} className="btn-texto">Fechar este dia</button>
+                        <button type="button" onClick={() => onFecharDia(data)} className="btn-texto">Fechar dia</button>
                     )}
                 </div>
             </div>
@@ -157,7 +157,7 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
                             onRemarcado={mostrarNaAgenda}
                         />
                     ))}
-                    {agendamentos.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum agendamento para esse dia.</p>}
+                    {agendamentos.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum agendamento.</p>}
                 </div>
             )}
         </div>

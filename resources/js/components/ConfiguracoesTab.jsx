@@ -7,8 +7,8 @@ import AtivarNotificacoes from './AtivarNotificacoes';
 import { DIAS_DA_SEMANA } from '../lib/formatar';
 
 const ATALHOS = [
-    { id: 'folgas', titulo: 'Folgas e feriados', descricao: 'Feche a agenda num dia ou período', Icon: CalendarOff },
-    { id: 'profissionais', titulo: 'Profissionais', descricao: 'Quem atende e quais serviços faz', Icon: Users },
+    { id: 'folgas', titulo: 'Folgas e feriados', Icon: CalendarOff },
+    { id: 'profissionais', titulo: 'Profissionais', Icon: Users },
 ];
 
 export default function ConfiguracoesTab({ onAbrir }) {
@@ -123,13 +123,10 @@ export default function ConfiguracoesTab({ onAbrir }) {
     return (
         <div className="space-y-6">
             <div className="cartao divide-y divide-separador">
-                {ATALHOS.map(({ id, titulo, descricao, Icon }) => (
+                {ATALHOS.map(({ id, titulo, Icon }) => (
                     <button key={id} type="button" onClick={() => onAbrir(id)} className="w-full flex items-center gap-3 px-4 py-3 text-left cursor-pointer transition active:opacity-50">
                         <Icon size={22} className="text-texto-2 shrink-0" />
-                        <span className="min-w-0 flex-1">
-                            <span className="block text-base font-semibold text-texto">{titulo}</span>
-                            <span className="block text-sm text-texto-2">{descricao}</span>
-                        </span>
+                        <span className="min-w-0 flex-1 text-base font-semibold text-texto">{titulo}</span>
                         <ChevronRight size={20} className="text-texto-2 shrink-0" />
                     </button>
                 ))}
@@ -148,7 +145,7 @@ export default function ConfiguracoesTab({ onAbrir }) {
             <AtivarNotificacoes />
 
             <div>
-                <h1 className="titulo mb-4">Dados do estabelecimento</h1>
+                <h1 className="titulo mb-4">Dados</h1>
 
                 <form onSubmit={handleSubmit} className="cartao p-4 space-y-4">
                     <div>
@@ -200,14 +197,14 @@ export default function ConfiguracoesTab({ onAbrir }) {
                     </div>
 
                     {erros.geral && <p role="alert" className="nota-erro">{erros.geral}</p>}
-                    {sucesso && <p role="status" className="text-sm font-medium text-sucesso">Dados atualizados com sucesso.</p>}
+                    {sucesso && <p role="status" className="text-sm font-medium text-sucesso">Salvo.</p>}
 
                     <button
                         type="submit"
                         disabled={salvando}
                         className="btn btn-primario w-full"
                     >
-                        {salvando ? 'Salvando…' : 'Salvar alterações'}
+                        {salvando ? 'Salvando…' : 'Salvar'}
                     </button>
                 </form>
             </div>
@@ -217,7 +214,7 @@ export default function ConfiguracoesTab({ onAbrir }) {
 
                 <form onSubmit={handleSubmitHorario} className="cartao p-4 space-y-4">
                     <fieldset>
-                        <legend className="rotulo">Dias de atendimento</legend>
+                        <legend className="rotulo">Dias</legend>
                         <div className="flex flex-wrap gap-2">
                             {DIAS_DA_SEMANA.map(dia => {
                                 const ativo = dias.includes(dia.valor);
@@ -291,14 +288,14 @@ export default function ConfiguracoesTab({ onAbrir }) {
                     </div>
 
                     {errosHorario.geral && <p role="alert" className="nota-erro">{errosHorario.geral}</p>}
-                    {sucessoHorario && <p role="status" className="text-sm font-medium text-sucesso">Horário atualizado com sucesso.</p>}
+                    {sucessoHorario && <p role="status" className="text-sm font-medium text-sucesso">Salvo.</p>}
 
                     <button
                         type="submit"
                         disabled={salvandoHorario}
                         className="btn btn-primario w-full"
                     >
-                        {salvandoHorario ? 'Salvando…' : 'Salvar horário'}
+                        {salvandoHorario ? 'Salvando…' : 'Salvar'}
                     </button>
                 </form>
             </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Mail } from 'lucide-react';
 import api from '../lib/api';
 import ImagemComFallback from '../components/ImagemComFallback';
 import { lerPendente } from '../lib/agendamentoPendente';
@@ -18,6 +18,8 @@ export default function Login() {
             ? { geral: ['Já existe uma conta com este e-mail. Entre com e-mail e senha.'] }
             : {}
     );
+    // Primeiro só os dois botões; o formulário abre ao escolher e-mail (ou já aberto, se há erro a mostrar nele)
+    const [comEmail, setComEmail] = useState(() => Boolean(erros.geral));
     const [enviando, setEnviando] = useState(false);
     const [codigo, setCodigo] = useState('');
     const [emailPendente, setEmailPendente] = useState('');
@@ -51,6 +53,12 @@ export default function Login() {
 
     function alternarModo() {
         setModo(criando ? 'entrar' : 'criar');
+        setErros({});
+    }
+
+    function voltarParaOpcoes() {
+        setComEmail(false);
+        setModo('entrar');
         setErros({});
     }
 
@@ -144,28 +152,30 @@ export default function Login() {
     return (
         <div className="min-h-dvh px-6 pt-3 pb-[calc(2rem+env(safe-area-inset-bottom))]">
             <div className="max-w-sm mx-auto w-full">
-                <Link to="/app" className="btn-texto -ml-1.5 gap-0.5">
-                    <ChevronLeft size={20} />
-                    Voltar aos serviços
-                </Link>
+                {comEmail && !confirmando ? (
+                    <button type="button" onClick={voltarParaOpcoes} className="btn-texto -ml-1.5 gap-0.5">
+                        <ChevronLeft size={20} />
+                        Voltar
+                    </button>
+                ) : (
+                    <Link to="/app" className="btn-texto -ml-1.5 gap-0.5">
+                        <ChevronLeft size={20} />
+                        Voltar
+                    </Link>
+                )}
 
                 <div className="flex flex-col items-center text-center mt-6 mb-8">
-                    {estabelecimento && (
+                    {estabelecimento?.imagem_url && (
                         <ImagemComFallback src={estabelecimento.imagem_url} nome={estabelecimento.nome} tamanho={72} />
                     )}
                     <h1 className="titulo-grande mt-4">
-                        {confirmando ? 'Confirme seu e-mail' : criando ? 'Crie sua conta' : 'Entre na sua conta'}
+                        {confirmando ? 'Confirmar e-mail' : criando ? 'Criar conta' : 'Entrar'}
                     </h1>
-                    <p className="text-base text-texto-2 mt-2">
-                        {confirmando ? (
-                            <>
-                                Enviamos um código de 6 dígitos para{' '}
-                                <span className="font-semibold text-texto break-all">{emailPendente}</span>.
-                            </>
-                        ) : temHorarioGuardado
-                            ? 'Falta pouco: seu horário está guardado e você confirma logo depois de entrar.'
-                            : `Para agendar e acompanhar seus horários${estabelecimento ? ` no ${estabelecimento.nome}` : ''}.`}
-                    </p>
+                    {confirmando && (
+                        <p className="text-base text-texto-2 mt-2">
+                            Código enviado para <span className="font-semibold text-texto break-all">{emailPendente}</span>
+                        </p>
+                    )}
                 </div>
 
                 {confirmando ? (
@@ -180,23 +190,34 @@ export default function Login() {
                         aviso={aviso}
                         erro={erro('codigo') ?? erro('email') ?? erro('geral')}
                     />
+                ) : !comEmail ? (
+                    <>
+                        <div className="space-y-3">
+                            <button
+                                type="button"
+                                onClick={() => { window.location.href = '/auth/google/cliente/redirect'; }}
+                                className="btn btn-superficie w-full min-h-[3.125rem] gap-3"
+                            >
+                                <GoogleIcon />
+                                Entrar com Google
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setComEmail(true)}
+                                className="btn btn-superficie w-full min-h-[3.125rem] gap-3"
+                            >
+                                <Mail size={20} aria-hidden="true" />
+                                Entrar com e-mail
+                            </button>
+                        </div>
+
+                        {/* Quem está no meio de um agendamento é cliente: não precisa ver esta saída */}
+                        {!temHorarioGuardado && (
+                            <Link to="/app/painel/entrar" className="btn-texto w-full mt-6 text-sm">Sou profissional</Link>
+                        )}
+                    </>
                 ) : (
                     <>
-
-                    <button
-                        onClick={() => { window.location.href = '/auth/google/cliente/redirect'; }}
-                        className="btn btn-superficie w-full min-h-[3.125rem] gap-3"
-                    >
-                        <GoogleIcon />
-                        Continuar com Google
-                    </button>
-
-                    <div className="flex items-center gap-3 my-5">
-                        <div className="flex-1 h-px bg-separador" />
-                        <span className="text-sm text-texto-2">ou com e-mail</span>
-                        <div className="flex-1 h-px bg-separador" />
-                    </div>
-
                     <form onSubmit={handleSubmit} className="space-y-3">
                         {criando && (
                             <div>
@@ -218,7 +239,8 @@ export default function Login() {
                             <input
                                 type="email"
                                 placeholder="E-mail"
-                                    aria-label="E-mail"
+                                aria-label="E-mail"
+                                autoFocus
                                 value={form.email}
                                 onChange={e => handleChange('email', e.target.value)}
                                 required
@@ -290,7 +312,7 @@ export default function Login() {
                         onClick={alternarModo}
                         className="btn-texto w-full mt-3"
                     >
-                        {criando ? 'Já tem conta? Entrar' : 'Primeira vez aqui? Criar conta'}
+                        {criando ? 'Já tenho conta' : 'Criar conta'}
                     </button>
                     </>
                 )}
@@ -327,12 +349,12 @@ function ConfirmarCodigo({ codigo, onChangeCodigo, onSubmit, onReenviar, onTroca
                     disabled={enviando || codigo.length !== 6}
                     className="btn btn-primario w-full min-h-[3.125rem]"
                 >
-                    {enviando ? 'Aguarde…' : 'Confirmar e criar conta'}
+                    {enviando ? 'Aguarde…' : 'Confirmar'}
                 </button>
             </form>
 
             <p className="text-sm text-texto-2 text-center mt-4">
-                Não chegou? Confira a caixa de spam.
+                Confira também o spam.
             </p>
 
             <div className="flex justify-between gap-3 mt-1">
