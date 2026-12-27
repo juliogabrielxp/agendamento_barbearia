@@ -61,7 +61,7 @@ export default function RemarcarAgendamento({ agendamento, onRemarcado, onFechar
                 </select>
             </div>
 
-            <p className="text-sm text-texto-2">O cliente não recebe aviso da mudança. Combine com ele antes.</p>
+            <p className="text-sm text-texto-2">O cliente só recebe aviso se ativou as notificações no app. Combine com ele antes.</p>
             {erro && <p role="alert" className="nota-erro">{erro}</p>}
 
             <div className="flex gap-2">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import api from '../lib/api';
+import AtivarNotificacoes from './AtivarNotificacoes';
 
 export default function MeusAgendamentosTab() {
     const [agendamentos, setAgendamentos] = useState([]);
@@ -56,6 +57,11 @@ export default function MeusAgendamentosTab() {
         return new Date(dataHora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     }
 
+    // Pendente ou confirmado que ainda não começou: é o que pode mudar, e o que a cliente pode cancelar
+    function estaPorVir(agendamento) {
+        return ['pendente', 'confirmado'].includes(agendamento.status) && new Date(agendamento.inicio) > new Date();
+    }
+
     if (carregando) {
         return <p className="text-texto-2 text-base text-center py-10">Carregando…</p>;
     }
@@ -63,6 +69,12 @@ export default function MeusAgendamentosTab() {
     return (
         <div>
             <h1 className="titulo mb-4">Meus horários</h1>
+
+            {agendamentos.some(estaPorVir) && (
+                <div className="mb-4 empty:hidden">
+                    <AtivarNotificacoes publico="cliente" convite />
+                </div>
+            )}
 
             <div className="space-y-3">
                 {agendamentos.map(agendamento => (
@@ -82,7 +94,7 @@ export default function MeusAgendamentosTab() {
                         </div>
                         {/* Depois que o horário começa, quem fecha o atendimento é a dona (o servidor recusa).
                             Um pedido ainda não confirmado a cliente pode retirar. */}
-                        {['pendente', 'confirmado'].includes(agendamento.status) && new Date(agendamento.inicio) > new Date() && (
+                        {estaPorVir(agendamento) && (
                         <button
                             onClick={() => handleCancelar(agendamento.id)}
                             disabled={cancelandoId === agendamento.id}

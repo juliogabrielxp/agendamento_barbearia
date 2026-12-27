@@ -13,9 +13,11 @@ use Minishlink\WebPush\WebPush;
 
 class WebPushNotificador implements NotificadorDePushInterface
 {
-    public function enviarParaUsuario(int $userId, string $titulo, string $mensagem, string $url): int
+    public function enviarParaUsuario(int $userId, string $titulo, string $mensagem, string $url, int $estabelecimentoId): int
     {
-        $assinaturas = PushSubscriptionModel::where('user_id', $userId)->get();
+        $assinaturas = PushSubscriptionModel::where('user_id', $userId)
+            ->where('estabelecimento_id', $estabelecimentoId)
+            ->get();
 
         if ($assinaturas->isEmpty()) {
             return 0;

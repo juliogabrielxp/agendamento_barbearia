@@ -6,7 +6,6 @@ namespace Tests\Feature;
 
 use App\Infrastructure\Notifications\WebPushNotificador;
 use App\Infrastructure\Persistence\Eloquent\PushSubscriptionModel;
-use App\Infrastructure\Persistence\Eloquent\UserModel;
 use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Promise\Create;
@@ -16,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Minishlink\WebPush\VAPID;
 use Psr\Http\Message\RequestInterface;
+use Tests\Feature\Concerns\CriaCenarioDeAgenda;
 use Tests\TestCase;
 
 /**
@@ -24,20 +24,17 @@ use Tests\TestCase;
  */
 class LimpezaDeAssinaturasExpiradasTest extends TestCase
 {
+    use CriaCenarioDeAgenda;
     use RefreshDatabase;
 
     public function test_apaga_as_expiradas_num_delete_so_e_mantem_a_que_recebeu(): void
     {
-        $vapid = VAPID::createVapidKeys();
-        config(['services.webpush' => [
-            'public_key' => $vapid['publicKey'],
-            'private_key' => $vapid['privateKey'],
-            'subject' => 'mailto:teste@exemplo.com',
-        ]]);
+        $this->configurarVapid();
 
-        $usuario = UserModel::create(['nome' => 'Maria', 'email' => 'maria@email.com', 'password' => 'senha-segura-123']);
+        $estabelecimentoId = $this->criarEstabelecimento('dona@studio.com')['estabelecimento']->id;
+        $usuario = $this->criarCliente('maria@email.com')['usuario'];
         foreach (['expirada-1', 'expirada-2', 'ativa'] as $nome) {
-            $this->criarAssinatura($usuario->id, "https://push.exemplo.com/{$nome}");
+            $this->criarAssinatura($usuario->id, $estabelecimentoId, "https://push.exemplo.com/{$nome}");
         }
 
         $deletes = 0;
@@ -47,7 +44,7 @@ class LimpezaDeAssinaturasExpiradasTest extends TestCase
             }
         });
 
-        $entregues = $this->notificadorQueResponde()->enviarParaUsuario($usuario->id, 'Título', 'Mensagem', '/app');
+        $entregues = $this->notificadorQueResponde()->enviarParaUsuario($usuario->id, 'Título', 'Mensagem', '/app', $estabelecimentoId);
 
         $this->assertSame(1, $entregues);
         $this->assertSame(1, $deletes);
@@ -55,6 +52,33 @@ class LimpezaDeAssinaturasExpiradasTest extends TestCase
             ['https://push.exemplo.com/ativa'],
             PushSubscriptionModel::where('user_id', $usuario->id)->pluck('endpoint')->all()
         );
+    }
+
+    public function test_envia_so_para_os_aparelhos_do_estabelecimento_do_aviso(): void
+    {
+        $this->configurarVapid();
+
+        $studio = $this->criarEstabelecimento('dona@studio.com')['estabelecimento']->id;
+        $salao = $this->criarEstabelecimento('dona@salao.com')['estabelecimento']->id;
+        $usuario = $this->criarCliente('maria@email.com')['usuario'];
+        $this->criarAssinatura($usuario->id, $studio, 'https://push.exemplo.com/app-do-studio');
+        // Se o envio chegasse aqui, o 410 apagaria a assinatura
+        $this->criarAssinatura($usuario->id, $salao, 'https://push.exemplo.com/expirada-app-do-salao');
+
+        $entregues = $this->notificadorQueResponde()->enviarParaUsuario($usuario->id, 'Título', 'Mensagem', '/app', $studio);
+
+        $this->assertSame(1, $entregues);
+        $this->assertSame(2, PushSubscriptionModel::count());
+    }
+
+    private function configurarVapid(): void
+    {
+        $vapid = VAPID::createVapidKeys();
+        config(['services.webpush' => [
+            'public_key' => $vapid['publicKey'],
+            'private_key' => $vapid['privateKey'],
+            'subject' => 'mailto:teste@exemplo.com',
+        ]]);
     }
 
     /** Serviço de push falso: 410 para os endpoints "expirada-*", 201 para os outros */
@@ -73,7 +97,7 @@ class LimpezaDeAssinaturasExpiradasTest extends TestCase
         };
     }
 
-    private function criarAssinatura(int $userId, string $endpoint): void
+    private function criarAssinatura(int $userId, int $estabelecimentoId, string $endpoint): void
     {
         // Chave pública P-256 de verdade: o WebPush criptografa o conteúdo com ela
         $chave = openssl_pkey_get_details(openssl_pkey_new([
@@ -86,6 +110,7 @@ class LimpezaDeAssinaturasExpiradasTest extends TestCase
 
         PushSubscriptionModel::create([
             'user_id' => $userId,
+            'estabelecimento_id' => $estabelecimentoId,
             'endpoint_hash' => hash('sha256', $endpoint),
             'endpoint' => $endpoint,
             'p256dh' => $base64url("\x04".$coordenada($chave['ec']['x']).$coordenada($chave['ec']['y'])),

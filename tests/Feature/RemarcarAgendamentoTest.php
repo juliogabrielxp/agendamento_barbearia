@@ -34,7 +34,7 @@ class RemarcarAgendamentoTest extends TestCase
         parent::setUp();
 
         $this->travelTo('2030-01-09 12:00:00');
-        $this->mock(NotificadorDePushInterface::class, fn (MockInterface $mock) => $mock->shouldNotReceive('enviarParaUsuario'));
+        $this->mock(NotificadorDePushInterface::class, fn (MockInterface $mock) => $mock->shouldReceive('enviarParaUsuario')->andReturn(1));
 
         $this->estabelecimento = $this->criarEstabelecimento('dona@studio.com');
         $this->cliente = $this->criarCliente('maria@email.com')['cliente'];
