@@ -60,10 +60,7 @@ export default function DashboardCliente() {
         <div className="min-h-dvh">
             <header className="material fixed top-0 inset-x-0 md:left-56 z-10 h-16 border-b border-separador px-4 md:px-8 flex items-center gap-3">
                 {dados.user.avatar && <img src={dados.user.avatar} alt="" className="size-9 rounded-full" />}
-                <div className="min-w-0">
-                    <p className="font-semibold text-texto text-base leading-tight truncate">{dados.user.nome}</p>
-                    <p className="text-sm text-texto-2 leading-tight truncate">{dados.user.email}</p>
-                </div>
+                <p className="font-semibold text-texto text-base leading-tight truncate">{dados.user.nome}</p>
             </header>
 
             <NavBarCliente abaAtiva={abaAtiva} onMudarAba={mudarAba} />

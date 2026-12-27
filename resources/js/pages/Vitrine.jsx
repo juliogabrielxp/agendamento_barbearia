@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { CalendarCheck, Check, Clock, Hourglass, LayoutDashboard, LogIn, MapPin, Phone } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../lib/api';
 import ImagemComFallback from '../components/ImagemComFallback';
 import ImagemAmpliavel from '../components/ImagemAmpliavel';
 import {
     descreverDiasDeFuncionamento,
-    formatarDataPorExtenso,
+    formatarDataHora,
     formatarDuracao,
     formatarPrecoDoServico,
     proximosDias,
@@ -15,17 +15,24 @@ import { lerPendente, limparPendente, salvarPendente } from '../lib/agendamentoP
 
 const DIAS = proximosDias(21);
 
+const PERIODOS = [
+    { nome: 'Manhã', contem: hora => hora < 12 },
+    { nome: 'Tarde', contem: hora => hora >= 12 && hora < 18 },
+    { nome: 'Noite', contem: hora => hora >= 18 },
+];
+
 export default function Vitrine() {
     const navigate = useNavigate();
+    // O serviço fica no endereço: o "voltar" do celular retorna à lista em vez de sair do site
+    const [parametros, setParametros] = useSearchParams();
 
     const [estabelecimento, setEstabelecimento] = useState(null);
     const [erroCarregamento, setErroCarregamento] = useState(false);
     // undefined = ainda verificando; null = visitante sem login
     const [conta, setConta] = useState(undefined);
 
-    const [servicoId, setServicoId] = useState(null);
-    const [profissionalId, setProfissionalId] = useState(null);
-    const [data, setData] = useState(null);
+    const [profissionalEscolhidoId, setProfissionalEscolhidoId] = useState(null);
+    const [dataEscolhida, setDataEscolhida] = useState(null);
     const [horarios, setHorarios] = useState([]);
     const [carregandoHorarios, setCarregandoHorarios] = useState(false);
     const [recargaDeHorarios, setRecargaDeHorarios] = useState(0);
@@ -35,7 +42,7 @@ export default function Vitrine() {
 
     // Horário que o cliente tinha escolhido antes de fazer login
     const horarioDesejado = useRef(null);
-    const resumoRef = useRef(null);
+    const faixaDeDias = useRef(null);
 
     useEffect(() => {
         api.get('/api/estabelecimento')
@@ -55,13 +62,14 @@ export default function Vitrine() {
         limparPendente();
         if (!pendente || !estabelecimento.servicos.some(s => s.id === pendente.servicoId)) return;
 
-        setServicoId(pendente.servicoId);
-        setProfissionalId(pendente.profissionalId);
-        setData(pendente.data);
+        setProfissionalEscolhidoId(pendente.profissionalId);
+        setDataEscolhida(pendente.data);
         horarioDesejado.current = pendente.horario;
+        setParametros({ servico: pendente.servicoId });
     }, [estabelecimento]);
 
-    const servico = estabelecimento?.servicos.find(s => s.id === servicoId) ?? null;
+    const servico = estabelecimento?.servicos.find(s => s.id === Number(parametros.get('servico'))) ?? null;
+    const servicoId = servico?.id ?? null;
 
     // Só os dias em que o estabelecimento atende (sem a informação, todos) e que a dona não fechou
     const diasDeAtendimento = useMemo(
@@ -79,12 +87,18 @@ export default function Vitrine() {
         [estabelecimento, servicoId]
     );
 
-    // Com uma profissional só, ela já fica escolhida e o passo nem aparece
+    // Com uma profissional só, ela já fica escolhida e a pergunta nem aparece
+    const profissionalId = profissionaisDoServico.length === 1
+        ? profissionaisDoServico[0].id
+        : profissionaisDoServico.find(p => p.id === profissionalEscolhidoId)?.id ?? null;
+
+    // Já abre no primeiro dia de atendimento, para os horários aparecerem sem mais um toque
+    const data = dataEscolhida ?? diasDeAtendimento[0]?.valor ?? null;
+    const proximoDia = diasDeAtendimento.find(dia => dia.valor > data);
+
     useEffect(() => {
-        if (profissionaisDoServico.length === 1) {
-            setProfissionalId(profissionaisDoServico[0].id);
-        }
-    }, [profissionaisDoServico]);
+        window.scrollTo({ top: 0 });
+    }, [servicoId]);
 
     useEffect(() => {
         setHorarioEscolhido(null);
@@ -120,29 +134,34 @@ export default function Vitrine() {
         return () => { cancelado = true; };
     }, [servicoId, profissionalId, data, recargaDeHorarios]);
 
-    useEffect(() => {
-        if (horarioEscolhido) {
-            const semMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            resumoRef.current?.scrollIntoView({ behavior: semMovimento ? 'auto' : 'smooth', block: 'center' });
-        }
-    }, [horarioEscolhido]);
-
     function escolherServico(id) {
-        if (id === servicoId) return;
-        setServicoId(id);
-        setProfissionalId(null);
+        setProfissionalEscolhidoId(null);
+        setDataEscolhida(null);
         setMensagem(null);
+        setParametros({ servico: id });
+    }
+
+    function voltarAosServicos() {
+        setMensagem(null);
+        setParametros({});
     }
 
     function escolherProfissional(id) {
-        setProfissionalId(id);
+        setProfissionalEscolhidoId(id);
         setMensagem(null);
     }
 
     function escolherData(valor) {
-        setData(valor);
+        setDataEscolhida(valor);
         setMensagem(null);
     }
+
+    // "Ver próximo dia" e a volta do login escolhem dias que podem estar fora da parte visível da faixa
+    useEffect(() => {
+        const faixa = faixaDeDias.current;
+        const dia = faixa?.querySelector('[aria-pressed="true"]');
+        if (dia) faixa.scrollLeft = dia.offsetLeft - faixa.offsetLeft - (faixa.clientWidth - dia.offsetWidth) / 2;
+    }, [servicoId, profissionalId, data]);
 
     function irParaLogin(escolha) {
         salvarPendente(escolha);
@@ -172,8 +191,8 @@ export default function Vitrine() {
             });
             // Quem decide se o horário já está confirmado é o servidor, pelo cadastro do serviço
             const feedback = response.data?.status === 'pendente'
-                ? 'Pedido enviado! Seu horário fica guardado até a confirmação.'
-                : 'Horário confirmado! Te esperamos.';
+                ? 'Pedido enviado.'
+                : 'Horário confirmado.';
             navigate('/app/minha-conta', { state: { feedback } });
         } catch (error) {
             const status = error.response?.status;
@@ -208,270 +227,259 @@ export default function Vitrine() {
         return <div className="min-h-dvh flex items-center justify-center text-texto-2 text-base">Carregando…</div>;
     }
 
-    const precisaEscolherProfissional = profissionaisDoServico.length > 1;
-    const etapaDoDia = precisaEscolherProfissional ? 3 : 2;
-
-    return (
-        <div className="min-h-dvh">
-            <div className="max-w-xl mx-auto px-4 pb-[calc(3rem+env(safe-area-inset-bottom))]">
-                <nav className="flex justify-end py-3 min-h-[68px]">
+    if (!servico) {
+        return (
+            <div className="min-h-dvh max-w-xl mx-auto px-5 pb-[calc(2rem+env(safe-area-inset-bottom))]">
+                <nav className="flex justify-end pt-2 min-h-13">
                     <AcessoDaConta conta={conta} />
                 </nav>
 
-                <header className="flex flex-col items-center text-center mb-10">
-                    <ImagemComFallback src={estabelecimento.imagem_url} nome={estabelecimento.nome} tamanho={96} />
-                    <h1 className="titulo-grande mt-4">{estabelecimento.nome}</h1>
+                <Cabecalho estabelecimento={estabelecimento} />
 
-                    <div className="mt-3 flex flex-col items-center gap-1.5 text-base text-texto-2">
-                        {estabelecimento.endereco && (
-                            <p className="flex items-center justify-center gap-1.5">
-                                <MapPin size={16} className="shrink-0" />
-                                <span>{estabelecimento.endereco}</span>
-                            </p>
-                        )}
-                        {estabelecimento.hora_abertura && (
-                            <p className="flex items-center justify-center gap-1.5">
-                                <Clock size={16} className="shrink-0" />
-                                <span>
-                                    {descreverDiasDeFuncionamento(estabelecimento.dias_de_funcionamento)}, das {estabelecimento.hora_abertura} às {estabelecimento.hora_fechamento}
-                                </span>
-                            </p>
-                        )}
-                        {estabelecimento.telefone && (
-                            <a href={`tel:${estabelecimento.telefone.replace(/\D/g, '')}`} className="inline-flex items-center justify-center gap-1.5 min-h-11 -my-2 px-2 font-medium text-texto underline-offset-4 hover:underline active:opacity-60">
-                                <Phone size={16} className="shrink-0" />
-                                <span>{estabelecimento.telefone}</span>
-                            </a>
-                        )}
-                    </div>
-                </header>
+                <main className="mt-9">
+                    <h2 id="titulo-servicos" className="text-lg font-semibold text-texto">Escolha um serviço</h2>
+                    {estabelecimento.servicos.length === 0 ? (
+                        <p className="text-texto-2 text-base py-6">Nenhum serviço disponível.</p>
+                    ) : (
+                        <ul aria-labelledby="titulo-servicos" className="mt-1 divide-y divide-separador">
+                            {estabelecimento.servicos.map(item => (
+                                <LinhaDeServico key={item.id} servico={item} onEscolher={() => escolherServico(item.id)} />
+                            ))}
+                        </ul>
+                    )}
+                </main>
+            </div>
+        );
+    }
 
-                <section aria-labelledby="titulo-servicos">
-                    <Etapa numero={1} id="titulo-servicos">Escolha o serviço</Etapa>
-                    <div className="space-y-3" role="radiogroup" aria-labelledby="titulo-servicos">
-                        {estabelecimento.servicos.map(item => (
-                            <CartaoDeServico
-                                key={item.id}
-                                servico={item}
-                                selecionado={item.id === servicoId}
-                                onEscolher={() => escolherServico(item.id)}
-                            />
-                        ))}
-                        {estabelecimento.servicos.length === 0 && (
-                            <p className="text-texto-2 text-base text-center py-10">Nenhum serviço disponível para agendamento ainda.</p>
-                        )}
-                    </div>
-                </section>
+    return (
+        <div className={`min-h-dvh max-w-xl mx-auto px-5 ${horarioEscolhido ? 'pb-56' : 'pb-12'}`}>
+            <nav className="pt-2">
+                <button type="button" onClick={voltarAosServicos} className="btn-texto gap-0.5 -ml-1.5">
+                    <ChevronLeft size={20} /> Serviços
+                </button>
+            </nav>
 
-                {precisaEscolherProfissional && (
-                    <section className="surgir mt-10" aria-labelledby="titulo-profissional">
-                        <Etapa numero={2} id="titulo-profissional">Com quem?</Etapa>
+            <header className="mt-3">
+                <h1 className="titulo-grande">{servico.nome}</h1>
+                <p className="text-base text-texto-2 mt-1.5">
+                    {formatarDuracao(servico.duracao_em_minutos)} · {formatarPrecoDoServico(servico)}
+                </p>
+                {servico.requer_confirmacao && (
+                    <p className="text-sm text-texto-2 mt-1">
+                        Sujeito a confirmação
+                    </p>
+                )}
+            </header>
+
+            <main>
+                {profissionaisDoServico.length > 1 && (
+                    <Secao id="titulo-profissional" titulo="Profissional">
                         <div className="flex flex-wrap gap-2">
                             {profissionaisDoServico.map(profissional => (
-                                <Pilula
+                                <Opcao
                                     key={profissional.id}
                                     ativa={profissional.id === profissionalId}
                                     onClick={() => escolherProfissional(profissional.id)}
+                                    className="px-4"
                                 >
                                     {profissional.nome}
-                                </Pilula>
+                                </Opcao>
                             ))}
                         </div>
-                    </section>
+                    </Secao>
                 )}
 
-                {servico && profissionalId && (
-                    <section className="surgir mt-10" aria-labelledby="titulo-dia">
-                        <Etapa numero={etapaDoDia} id="titulo-dia">Escolha o dia</Etapa>
-                        <div className="flex gap-2 overflow-x-auto py-1 -my-1 pb-3 -mx-4 px-4 scroll-px-4 snap-x [scrollbar-width:none]">
-                            {diasDeAtendimento.map(dia => {
-                                const ativo = dia.valor === data;
-                                return (
-                                    <button
+                {profissionaisDoServico.length === 0 && (
+                    <p className="text-base text-texto-2 mt-8">Serviço indisponível no momento.</p>
+                )}
+
+                {profissionalId && !data && (
+                    <p className="text-base text-texto-2 mt-8">Sem agenda nos próximos dias.</p>
+                )}
+
+                {profissionalId && data && (
+                    <>
+                        <Secao id="titulo-dia" titulo="Dia">
+                            <div ref={faixaDeDias} className="flex gap-2 overflow-x-auto -mx-5 px-5 py-1 -my-1 scroll-px-5 snap-x [scrollbar-width:none]">
+                                {diasDeAtendimento.map(dia => (
+                                    <BotaoDeDia
                                         key={dia.valor}
-                                        onClick={() => escolherData(dia.valor)}
-                                        aria-pressed={ativo}
-                                        className={`snap-start shrink-0 w-[4.25rem] py-2.5 rounded-2xl text-center cursor-pointer transition duration-150 active:scale-95 ${
-                                            ativo
-                                                ? 'bg-acento text-sobre-acento'
-                                                : 'bg-superficie text-texto shadow-cartao'
-                                        }`}
-                                    >
-                                        <span className={`block text-xs font-medium capitalize ${ativo ? 'opacity-75' : 'text-texto-2'}`}>{dia.semana}</span>
-                                        <span className="block text-xl font-bold leading-tight tabular-nums">{dia.dia}</span>
-                                        <span className={`block text-xs font-medium ${ativo ? 'opacity-75' : 'text-texto-2'}`}>{dia.mes}</span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </section>
-                )}
-
-                {servico && profissionalId && data && (
-                    <section className="surgir mt-10" aria-labelledby="titulo-horario">
-                        <Etapa numero={etapaDoDia + 1} id="titulo-horario">Escolha o horário</Etapa>
-                        {carregandoHorarios ? (
-                            <p className="text-base text-texto-2">Carregando horários…</p>
-                        ) : horarios.length === 0 ? (
-                            <p className="cartao text-base text-texto-2 px-4 py-3.5">
-                                Sem horário livre para {servico.nome.toLowerCase()} nesse dia. Tente outro dia.
-                            </p>
-                        ) : (
-                            <div className="grid grid-cols-4 gap-2">
-                                {horarios.map(horario => (
-                                    <button
-                                        key={horario}
-                                        onClick={() => { setHorarioEscolhido(horario); setMensagem(null); }}
-                                        aria-pressed={horarioEscolhido === horario}
-                                        className={`min-h-11 rounded-xl text-base font-semibold tabular-nums cursor-pointer transition duration-150 active:scale-95 ${
-                                            horarioEscolhido === horario
-                                                ? 'bg-acento text-sobre-acento'
-                                                : 'bg-superficie text-texto shadow-cartao'
-                                        }`}
-                                    >
-                                        {horario}
-                                    </button>
+                                        dia={dia}
+                                        ativo={dia.valor === data}
+                                        onEscolher={() => escolherData(dia.valor)}
+                                    />
                                 ))}
                             </div>
-                        )}
-                    </section>
+                        </Secao>
+
+                        <Secao id="titulo-horario" titulo="Horário">
+                            {mensagem && !horarioEscolhido && (
+                                <p role="alert" className="nota-erro mb-3">{mensagem.texto}</p>
+                            )}
+                            {carregandoHorarios ? (
+                                <p className="text-base text-texto-2">Carregando…</p>
+                            ) : horarios.length === 0 ? (
+                                <div>
+                                    <p className="text-base text-texto-2">Sem horários nesse dia.</p>
+                                    {proximoDia && (
+                                        <button type="button" onClick={() => escolherData(proximoDia.valor)} className="btn btn-superficie mt-3">
+                                            Ver próximo dia
+                                        </button>
+                                    )}
+                                </div>
+                            ) : (
+                                <Horarios
+                                    horarios={horarios}
+                                    escolhido={horarioEscolhido}
+                                    onEscolher={horario => { setHorarioEscolhido(horario); setMensagem(null); }}
+                                />
+                            )}
+                        </Secao>
+                    </>
                 )}
+            </main>
 
-                {mensagem && !horarioEscolhido && (
-                    <p role="alert" className="nota-erro mt-4">{mensagem.texto}</p>
-                )}
-
-                {horarioEscolhido && servico && (
-                    <section ref={resumoRef} className="surgir cartao mt-10 p-5">
-                        <p className="text-sm font-medium text-texto-2 mb-1.5">Seu horário</p>
-                        <p className="titulo">{servico.nome}</p>
-                        <p className="text-base text-texto mt-1.5 first-letter:uppercase">
-                            {formatarDataPorExtenso(data)}, às {horarioEscolhido}
+            {horarioEscolhido && (
+                <div className="surgir material fixed bottom-0 inset-x-0 z-10 border-t border-separador">
+                    <div className="max-w-xl mx-auto px-5 pt-3.5 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                        <p role="status" className="text-base font-semibold text-texto first-letter:uppercase">
+                            {formatarDataHora(`${data} ${horarioEscolhido}`)}
                         </p>
-                        <p className="text-sm text-texto-2 mt-1">
-                            {formatarDuracao(servico.duracao_em_minutos)} · {formatarPrecoDoServico(servico)}
-                        </p>
-
-                        {servico.requer_confirmacao && (
-                            <p className="text-sm text-texto-2 mt-3 flex gap-2">
-                                <Hourglass size={16} className="shrink-0 mt-0.5 text-acento" />
-                                <span>Este serviço depende de avaliação: seu horário fica guardado e a profissional confirma em seguida.</span>
-                            </p>
-                        )}
-
+                        {mensagem && <p role="alert" className="nota-erro mt-0.5">{mensagem.texto}</p>}
                         <button
                             onClick={confirmar}
                             disabled={enviando || conta === undefined}
-                            className="btn btn-primario w-full min-h-[3.125rem] mt-5"
+                            className="btn btn-primario w-full min-h-[3.125rem] mt-3"
                         >
                             {textoDoBotao({ enviando, conta, pedido: servico.requer_confirmacao })}
                         </button>
-
-                        {conta === null && (
-                            <p className="text-sm text-texto-2 text-center mt-3">
-                                Você entra ou cria sua conta e volta direto para cá, com o horário guardado.
-                            </p>
-                        )}
-
-                        {mensagem && <p role="alert" className="nota-erro mt-3">{mensagem.texto}</p>}
-                    </section>
-                )}
-
-                <footer className="mt-14 text-center">
-                    <Link to="/app/painel/entrar" className="btn-texto text-sm">
-                        Área da profissional
-                    </Link>
-                </footer>
-            </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
 
 function textoDoBotao({ enviando, conta, pedido }) {
     if (enviando) return pedido ? 'Enviando…' : 'Agendando…';
-    if (!conta) return pedido ? 'Entrar para pedir o horário' : 'Entrar para confirmar';
-    return pedido ? 'Pedir este horário' : 'Confirmar agendamento';
+    if (!conta) return pedido ? 'Entrar para pedir' : 'Entrar para confirmar';
+    return pedido ? 'Pedir horário' : 'Confirmar';
 }
 
 function AcessoDaConta({ conta }) {
     if (conta === undefined) return null;
-
-    const classe = 'btn btn-superficie rounded-full px-4 text-sm';
-
-    if (conta?.estabelecimento) {
-        return <Link to="/app/painel" className={classe}><LayoutDashboard size={17} /> Painel</Link>;
-    }
-
-    if (conta?.cliente) {
-        return <Link to="/app/minha-conta" className={classe}><CalendarCheck size={17} /> Meus horários</Link>;
-    }
-
-    return <Link to="/app/entrar" className={classe}><LogIn size={17} /> Entrar</Link>;
+    if (conta?.estabelecimento) return <Link to="/app/painel" className="btn-texto">Painel</Link>;
+    if (conta?.cliente) return <Link to="/app/minha-conta" className="btn-texto">Meus horários</Link>;
+    return <Link to="/app/entrar" className="btn-texto">Entrar</Link>;
 }
 
-function Etapa({ numero, id, children }) {
+function Cabecalho({ estabelecimento }) {
     return (
-        <h2 id={id} className="flex items-center gap-2.5 text-lg font-semibold tracking-[-0.01em] text-texto mb-3.5">
-            <span className="size-6 rounded-full bg-acento text-sobre-acento text-sm font-bold tabular-nums flex items-center justify-center">{numero}</span>
-            {children}
-        </h2>
+        <header className="mt-2">
+            {estabelecimento.imagem_url && (
+                <div className="mb-4">
+                    <ImagemComFallback src={estabelecimento.imagem_url} nome={estabelecimento.nome} tamanho={72} />
+                </div>
+            )}
+            <h1 className="titulo-grande">{estabelecimento.nome}</h1>
+            <div className="mt-2 space-y-0.5 text-base text-texto-2">
+                {estabelecimento.hora_abertura && (
+                    <p>
+                        {descreverDiasDeFuncionamento(estabelecimento.dias_de_funcionamento)}, das {estabelecimento.hora_abertura} às {estabelecimento.hora_fechamento}
+                    </p>
+                )}
+                {estabelecimento.endereco && <p>{estabelecimento.endereco}</p>}
+                {estabelecimento.telefone && (
+                    <a href={`tel:${estabelecimento.telefone.replace(/\D/g, '')}`} className="inline-flex items-center min-h-11 -my-2 underline decoration-separador underline-offset-4 active:opacity-60">
+                        {estabelecimento.telefone}
+                    </a>
+                )}
+            </div>
+        </header>
     );
 }
 
-function Pilula({ ativa, onClick, children }) {
+// A foto fica fora do botão da linha: tocar nela amplia, tocar no resto escolhe o serviço
+function LinhaDeServico({ servico, onEscolher }) {
+    return (
+        <li className="flex items-center gap-3">
+            {servico.imagem_url && (
+                <ImagemAmpliavel src={servico.imagem_url} nome={servico.nome} tamanho={56} redonda={false} />
+            )}
+            <button
+                type="button"
+                onClick={onEscolher}
+                className="flex flex-1 min-w-0 items-center gap-3 py-4 text-left cursor-pointer transition-opacity duration-150 active:opacity-50"
+            >
+                <span className="min-w-0 flex-1">
+                    <span className="block text-base font-medium text-texto">{servico.nome}</span>
+                    <span className="block text-sm text-texto-2 mt-0.5">
+                        {formatarDuracao(servico.duracao_em_minutos)} · {formatarPrecoDoServico(servico)}
+                    </span>
+                </span>
+                <ChevronRight size={18} className="shrink-0 text-texto-3" aria-hidden="true" />
+            </button>
+        </li>
+    );
+}
+
+function Secao({ id, titulo, children }) {
+    return (
+        <section aria-labelledby={id} className="mt-8">
+            <h2 id={id} className="text-base font-semibold text-texto mb-3">{titulo}</h2>
+            {children}
+        </section>
+    );
+}
+
+function Opcao({ ativa, onClick, className = '', children }) {
     return (
         <button
+            type="button"
             onClick={onClick}
             aria-pressed={ativa}
-            className={`min-h-11 px-5 rounded-full text-base font-medium cursor-pointer transition duration-150 active:scale-95 ${
+            className={`min-h-11 rounded-xl text-base font-medium cursor-pointer transition duration-150 active:scale-95 ${
                 ativa ? 'bg-acento text-sobre-acento' : 'bg-superficie text-texto shadow-cartao'
-            }`}
+            } ${className}`}
         >
             {children}
         </button>
     );
 }
 
-function CartaoDeServico({ servico, selecionado, onEscolher }) {
+function BotaoDeDia({ dia, ativo, onEscolher }) {
+    const detalhe = `block text-xs ${ativo ? 'opacity-75' : 'text-texto-2'}`;
+
     return (
-        <div
-            role="radio"
-            aria-checked={selecionado}
-            tabIndex={0}
-            onClick={onEscolher}
-            onKeyDown={event => {
-                if (event.target !== event.currentTarget) return;
-                if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    onEscolher();
-                }
-            }}
-            className={`cartao flex items-center gap-3.5 p-3 pr-4 cursor-pointer transition duration-150 active:scale-[0.985] ${
-                selecionado ? 'ring-2 ring-acento' : ''
-            }`}
-        >
-            <ImagemAmpliavel src={servico.imagem_url} nome={servico.nome} tamanho={68} redonda={false} />
+        <Opcao ativa={ativo} onClick={onEscolher} className="snap-start shrink-0 w-15 py-2">
+            <span className={`${detalhe} capitalize`}>{dia.semana}</span>
+            <span className="block text-lg font-semibold leading-tight tabular-nums">{dia.dia}</span>
+            <span className={detalhe}>{dia.mes}</span>
+        </Opcao>
+    );
+}
 
-            <div className="min-w-0 flex-1">
-                <p className="font-semibold text-texto text-[1.0625rem] leading-snug">{servico.nome}</p>
-                <p className="text-sm text-texto-2 mt-1">
-                    {formatarDuracao(servico.duracao_em_minutos)} · {formatarPrecoDoServico(servico)}
-                </p>
-                {servico.requer_confirmacao && (
-                    <p className="text-xs font-medium text-acento mt-1 flex items-center gap-1">
-                        <Hourglass size={12} className="shrink-0" /> Horário sob confirmação
-                    </p>
-                )}
-            </div>
+function Horarios({ horarios, escolhido, onEscolher }) {
+    return (
+        <div className="space-y-5">
+            {PERIODOS.map(({ nome, contem }) => {
+                const doPeriodo = horarios.filter(horario => contem(Number(horario.slice(0, 2))));
+                if (doPeriodo.length === 0) return null;
 
-            <span
-                aria-hidden="true"
-                className={`size-6 shrink-0 rounded-full flex items-center justify-center transition duration-150 ${
-                    selecionado ? 'bg-acento text-sobre-acento' : 'border-2 border-separador'
-                }`}
-            >
-                {selecionado && <Check size={15} strokeWidth={3} />}
-            </span>
+                return (
+                    <div key={nome}>
+                        <h3 className="text-sm text-texto-2 mb-2">{nome}</h3>
+                        <div className="grid grid-cols-4 gap-2">
+                            {doPeriodo.map(horario => (
+                                <Opcao key={horario} ativa={horario === escolhido} onClick={() => onEscolher(horario)} className="tabular-nums">
+                                    {horario}
+                                </Opcao>
+                            ))}
+                        </div>
+                    </div>
+                );
+            })}
         </div>
     );
 }

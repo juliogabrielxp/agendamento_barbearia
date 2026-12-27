@@ -74,8 +74,8 @@ export default function MeusAgendamentosTab() {
                         <div className="min-w-0 flex-1">
                             <p className="font-semibold text-texto text-base truncate">{agendamento.servico?.nome}</p>
                             <p className="text-sm text-texto-2 truncate">
-                                com {agendamento.profissional?.nome}
-                                {agendamento.status === 'pendente' && ' · aguardando confirmação'}
+                                {agendamento.profissional?.nome}
+                                {agendamento.status === 'pendente' && ' · pendente'}
                                 {agendamento.status === 'concluido' && ' · concluído'}
                                 {agendamento.status === 'cancelado' && ' · cancelado'}
                             </p>
@@ -95,7 +95,7 @@ export default function MeusAgendamentosTab() {
                     </div>
                 ))}
                 {agendamentos.length === 0 && (
-                    <p className="text-texto-2 text-base text-center py-10">Você ainda não tem horários marcados aqui.</p>
+                    <p className="text-texto-2 text-base text-center py-10">Nenhum horário marcado.</p>
                 )}
                 {proximoCursor && (
                     <button
