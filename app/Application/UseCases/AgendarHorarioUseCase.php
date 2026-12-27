@@ -6,7 +6,6 @@ namespace App\Application\UseCases;
 
 use App\Domain\Agendamento;
 use App\Domain\Contracts\AgendamentoRepositoryInterface;
-use App\Domain\Contracts\BloqueioDeAgendaRepositoryInterface;
 use App\Domain\Contracts\RelogioInterface;
 use App\Domain\Contracts\TransacaoInterface;
 use App\Domain\Exceptions\AgendamentoInvalidoException;
@@ -18,7 +17,7 @@ final class AgendarHorarioUseCase
         private readonly AgendamentoRepositoryInterface $repositorio,
         private readonly TransacaoInterface $transacao,
         private readonly RelogioInterface $relogio,
-        private readonly BloqueioDeAgendaRepositoryInterface $bloqueios,
+        private readonly VerificadorDeHorario $verificador,
     ) {}
 
     /**
@@ -49,57 +48,11 @@ final class AgendarHorarioUseCase
         $this->transacao->executar(function () use ($input, $novoAgendamento): void {
             $this->repositorio->travarAgendaDoProfissional($input->profissionalId);
 
-            $this->validarRegrasDoEstabelecimento($novoAgendamento, $input->podeAtravessarIntervalo);
-
-            // Dentro da trava: o CriarBloqueioDeAgendaUseCase trava a mesma linha antes de gravar
-            $bloqueios = $this->bloqueios->buscarDoProfissionalNoPeriodo(
-                $input->profissionalId,
-                $novoAgendamento->inicio(),
-                $novoAgendamento->fim()
-            );
-            if ($bloqueios !== []) {
-                throw ConflitoDeHorarioException::horarioBloqueado();
-            }
-
-            $agendamentosDoDia = $this->repositorio->buscarPorProfissionalEData(
-                $input->profissionalId,
-                $input->inicio
-            );
-
-            foreach ($agendamentosDoDia as $agendamentoExistente) {
-                if ($novoAgendamento->conflitaCom($agendamentoExistente)) {
-                    throw new ConflitoDeHorarioException;
-                }
-            }
+            $this->verificador->verificar($novoAgendamento, $input->podeAtravessarIntervalo);
 
             $this->repositorio->salvar($novoAgendamento);
         });
 
         return $novoAgendamento;
-    }
-
-    private function validarRegrasDoEstabelecimento(Agendamento $agendamento, bool $podeAtravessarIntervalo): void
-    {
-        $expediente = $this->repositorio->buscarExpedienteDoProfissional($agendamento->profissionalId());
-
-        if ($expediente === null) {
-            throw AgendamentoInvalidoException::profissionalInexistente();
-        }
-
-        if (! $this->repositorio->profissionalRealizaServico($agendamento->profissionalId(), $agendamento->servicoId())) {
-            throw AgendamentoInvalidoException::servicoNaoRealizadoPeloProfissional();
-        }
-
-        if (! $expediente->abreNoDia($agendamento->inicio())) {
-            throw AgendamentoInvalidoException::diaSemAtendimento();
-        }
-
-        if (! $expediente->dentroDoHorarioDeFuncionamento($agendamento->inicio(), $agendamento->fim())) {
-            throw AgendamentoInvalidoException::foraDoExpediente();
-        }
-
-        if ($expediente->bloqueadoPeloIntervalo($agendamento->inicio(), $agendamento->fim(), $podeAtravessarIntervalo)) {
-            throw AgendamentoInvalidoException::noIntervalo();
-        }
     }
 }

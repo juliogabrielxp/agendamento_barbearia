@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain;
 
+use App\Domain\Exceptions\AgendamentoInvalidoException;
 use DateTimeImmutable;
 use DomainException;
 
@@ -74,6 +75,31 @@ class Agendamento
         }
 
         return $this->inicio < $outro->fim() && $this->fim() > $outro->inicio;
+    }
+
+    /** Reservas gravadas e com o mesmo id; um agendamento ainda sem id nunca é o mesmo que outro */
+    public function ehOMesmoQue(Agendamento $outro): bool
+    {
+        return $this->id !== null && $this->id === $outro->id;
+    }
+
+    /** A mesma reserva em outro horário: duração, preço e status não mudam */
+    public function remarcarPara(DateTimeImmutable $novoInicio): self
+    {
+        if (! in_array($this->status, ['pendente', 'confirmado'], true)) {
+            throw AgendamentoInvalidoException::naoPodeSerRemarcado();
+        }
+
+        return new self(
+            profissionalId: $this->profissionalId,
+            clienteId: $this->clienteId,
+            servicoId: $this->servicoId,
+            inicio: $novoInicio,
+            duracaoEmMinutos: $this->duracaoEmMinutos,
+            id: $this->id,
+            status: $this->status,
+            preco: $this->preco,
+        );
     }
 
     /**

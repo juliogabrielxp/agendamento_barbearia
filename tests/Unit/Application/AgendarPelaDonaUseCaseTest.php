@@ -7,6 +7,7 @@ namespace Tests\Unit\Application;
 use App\Application\UseCases\AgendarHorarioUseCase;
 use App\Application\UseCases\AgendarPelaDonaInput;
 use App\Application\UseCases\AgendarPelaDonaUseCase;
+use App\Application\UseCases\VerificadorDeHorario;
 use App\Domain\Agendamento;
 use App\Domain\Contracts\AgendamentoRepositoryInterface;
 use App\Domain\Contracts\BloqueioDeAgendaRepositoryInterface;
@@ -52,7 +53,7 @@ class AgendarPelaDonaUseCaseTest extends TestCase
         $relogio = $this->createStub(RelogioInterface::class);
         $relogio->method('agora')->willReturn(new DateTimeImmutable('2026-08-01 09:00'));
 
-        $agendar = new AgendarHorarioUseCase($agendamentos, $transacao, $relogio, $this->createStub(BloqueioDeAgendaRepositoryInterface::class));
+        $agendar = new AgendarHorarioUseCase($agendamentos, $transacao, $relogio, new VerificadorDeHorario($agendamentos, $this->createStub(BloqueioDeAgendaRepositoryInterface::class)));
 
         (new AgendarPelaDonaUseCase($agendar, $agendamentos, $clientes, $transacao))->executar(new AgendarPelaDonaInput(
             estabelecimentoId: 1,

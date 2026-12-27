@@ -7,6 +7,11 @@ namespace App\Http\Controllers;
 use App\Application\UseCases\AgendarPelaDonaInput;
 use App\Application\UseCases\AgendarPelaDonaUseCase;
 use App\Application\UseCases\AtualizarStatusAgendamentoUseCase;
+use App\Application\UseCases\ListarHorariosDisponiveisInput;
+use App\Application\UseCases\ListarHorariosDisponiveisUseCase;
+use App\Application\UseCases\RemarcarAgendamentoInput;
+use App\Application\UseCases\RemarcarAgendamentoUseCase;
+use App\Domain\Agendamento;
 use App\Domain\Exceptions\AgendamentoInvalidoException;
 use App\Domain\Exceptions\ConflitoDeHorarioException;
 use App\Domain\Exceptions\TelefoneInvalidoException;
@@ -128,5 +133,61 @@ class AgendaController extends Controller
         }
 
         return response()->json(['message' => 'Status atualizado com sucesso']);
+    }
+
+    /** Horários em que a reserva cabe, com a duração reservada e sem contar ela mesma como ocupada */
+    public function horariosParaRemarcar(Request $request, int $id, ListarHorariosDisponiveisUseCase $useCase): JsonResponse
+    {
+        $dados = $request->validate(['data' => 'required|date_format:Y-m-d']);
+
+        $agendamento = $this->agendamentoDaDona($request, $id);
+
+        $horarios = $useCase->executar(new ListarHorariosDisponiveisInput(
+            profissionalId: $agendamento->profissional_id,
+            servicoId: $agendamento->servico_id,
+            duracaoEmMinutos: $agendamento->duracao_em_minutos,
+            podeAtravessarIntervalo: $agendamento->servico->pode_atravessar_intervalo,
+            data: new DateTimeImmutable($dados['data']),
+            expediente: $this->estabelecimentoDoDono($request)->expediente(),
+            ignorarAgendamentoId: $agendamento->id,
+        ));
+
+        // O horário atual não é uma opção de mudança
+        $atual = $agendamento->inicio->format('Y-m-d H:i');
+        $livres = array_filter($horarios, fn (Agendamento $horario) => $horario->inicio()->format('Y-m-d H:i') !== $atual);
+
+        return response()->json(
+            array_map(fn (Agendamento $horario) => $horario->inicio()->format('H:i'), array_values($livres))
+        );
+    }
+
+    public function remarcar(Request $request, int $id, RemarcarAgendamentoUseCase $useCase): JsonResponse
+    {
+        $dados = $request->validate(['inicio' => 'required|date_format:Y-m-d H:i']);
+
+        $agendamento = $this->agendamentoDaDona($request, $id);
+
+        try {
+            $useCase->executar(new RemarcarAgendamentoInput(
+                agendamentoId: $agendamento->id,
+                profissionalId: $agendamento->profissional_id,
+                novoInicio: new DateTimeImmutable($dados['inicio']),
+                podeAtravessarIntervalo: $agendamento->servico->pode_atravessar_intervalo,
+            ));
+        } catch (ConflitoDeHorarioException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        } catch (AgendamentoInvalidoException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['message' => 'Horário remarcado']);
+    }
+
+    private function agendamentoDaDona(Request $request, int $id): AgendamentoModel
+    {
+        $estabelecimento = $this->estabelecimentoDoDono($request);
+        $profissionaisIds = ProfissionalModel::where('estabelecimento_id', $estabelecimento->id)->pluck('id');
+
+        return AgendamentoModel::whereIn('profissional_id', $profissionaisIds)->with('servico')->findOrFail($id);
     }
 }

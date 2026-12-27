@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../lib/api';
 import NovoAgendamento from './NovoAgendamento';
+import RemarcarAgendamento from './RemarcarAgendamento';
 import { dataLocal, descreverBloqueio, formatarDataHora, formatarTelefone } from '../lib/formatar';
 
 const STATUS_CONFIG = {
@@ -30,8 +31,8 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
     const [atualizandoId, setAtualizandoId] = useState(null);
     const [erro, setErro] = useState(null);
     const [marcando, setMarcando] = useState(false);
-    // { nome, data, horario } do que a dona acabou de marcar
-    const [marcado, setMarcado] = useState(null);
+    // { titulo, nome, data, horario } do que a dona acabou de marcar ou remarcar
+    const [aviso, setAviso] = useState(null);
 
     function carregarDia() {
         setCarregando(true);
@@ -54,23 +55,24 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
     useEffect(carregarPendentes, []);
 
     // Mostra o dia marcado; se já era ele, o useEffect não dispara e é preciso recarregar
-    function aoMarcar(novo) {
+    function mostrarNaAgenda(novo) {
         setMarcando(false);
-        setMarcado(novo);
+        setAviso(novo);
         // O formulário some e o cartão novo pode ficar abaixo dos pedidos: o aviso no topo tem de estar à vista
         window.scrollTo({ top: 0 });
         if (novo.data === data) carregarDia();
         else setData(novo.data);
+        carregarPendentes();
     }
 
     function abrirFormulario() {
-        setMarcado(null);
+        setAviso(null);
         setMarcando(true);
     }
 
     async function atualizarStatus(id, status) {
         setAtualizandoId(id);
-        setMarcado(null);
+        setAviso(null);
         setErro(null);
         try {
             await api.patch(`/api/agenda/${id}/status`, { status });
@@ -92,12 +94,12 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
                 )}
             </div>
 
-            {marcando && <NovoAgendamento dataInicial={data} onMarcado={aoMarcar} onFechar={() => setMarcando(false)} />}
+            {marcando && <NovoAgendamento dataInicial={data} onMarcado={novo => mostrarNaAgenda({ titulo: 'Horário marcado', ...novo })} onFechar={() => setMarcando(false)} />}
 
-            {marcado && (
+            {aviso && (
                 <p role="status" className="cartao px-4 py-3 mb-6 border-l-4 border-sucesso text-sm text-texto">
-                    <span className="font-semibold">Horário marcado</span>
-                    {' · '}{marcado.nome} · {formatarDataHora(`${marcado.data} ${marcado.horario}`)}
+                    <span className="font-semibold">{aviso.titulo}</span>
+                    {' · '}{aviso.nome} · {formatarDataHora(`${aviso.data} ${aviso.horario}`)}
                 </p>
             )}
 
@@ -114,6 +116,7 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
                                 mostrarDia
                                 ocupado={atualizandoId === pedido.id}
                                 onAtualizar={atualizarStatus}
+                                onRemarcado={mostrarNaAgenda}
                             />
                         ))}
                     </div>
@@ -151,6 +154,7 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
                             agendamento={agendamento}
                             ocupado={atualizandoId === agendamento.id}
                             onAtualizar={atualizarStatus}
+                            onRemarcado={mostrarNaAgenda}
                         />
                     ))}
                     {agendamentos.length === 0 && <p className="text-texto-2 text-base text-center py-10">Nenhum agendamento para esse dia.</p>}
@@ -160,7 +164,8 @@ export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
     );
 }
 
-function CartaoDeAgendamento({ agendamento, mostrarDia = false, ocupado, onAtualizar }) {
+function CartaoDeAgendamento({ agendamento, mostrarDia = false, ocupado, onAtualizar, onRemarcado }) {
+    const [remarcando, setRemarcando] = useState(false);
     const status = STATUS_CONFIG[agendamento.status] ?? STATUS_CONFIG.confirmado;
 
     return (
@@ -187,23 +192,40 @@ function CartaoDeAgendamento({ agendamento, mostrarDia = false, ocupado, onAtual
                 )}
             </div>
 
-            {agendamento.status === 'pendente' && (
+            {remarcando && (
+                <RemarcarAgendamento
+                    agendamento={agendamento}
+                    onRemarcado={novo => {
+                        setRemarcando(false);
+                        onRemarcado({ titulo: 'Horário remarcado', nome: agendamento.cliente?.nome, ...novo });
+                    }}
+                    onFechar={() => setRemarcando(false)}
+                />
+            )}
+
+            {!remarcando && agendamento.status === 'pendente' && (
                 <div className="flex gap-2 mt-4 pt-4 border-t border-separador">
-                    <button onClick={() => onAtualizar(agendamento.id, 'confirmado')} disabled={ocupado} className="btn btn-primario flex-1">
+                    <button onClick={() => onAtualizar(agendamento.id, 'confirmado')} disabled={ocupado} className="btn btn-primario flex-1 px-2">
                         Confirmar
                     </button>
-                    <button onClick={() => onAtualizar(agendamento.id, 'cancelado')} disabled={ocupado} className="btn btn-secundario flex-1 text-perigo">
+                    <button onClick={() => setRemarcando(true)} disabled={ocupado} className="btn btn-secundario flex-1 px-2">
+                        Remarcar
+                    </button>
+                    <button onClick={() => onAtualizar(agendamento.id, 'cancelado')} disabled={ocupado} className="btn btn-secundario flex-1 px-2 text-perigo">
                         Recusar
                     </button>
                 </div>
             )}
 
-            {agendamento.status === 'confirmado' && (
+            {!remarcando && agendamento.status === 'confirmado' && (
                 <div className="flex gap-2 mt-4 pt-4 border-t border-separador">
-                    <button onClick={() => onAtualizar(agendamento.id, 'concluido')} disabled={ocupado} className="btn btn-primario flex-1">
+                    <button onClick={() => onAtualizar(agendamento.id, 'concluido')} disabled={ocupado} className="btn btn-primario flex-1 px-2">
                         Concluir
                     </button>
-                    <button onClick={() => onAtualizar(agendamento.id, 'cancelado')} disabled={ocupado} className="btn btn-secundario flex-1 text-perigo">
+                    <button onClick={() => setRemarcando(true)} disabled={ocupado} className="btn btn-secundario flex-1 px-2">
+                        Remarcar
+                    </button>
+                    <button onClick={() => onAtualizar(agendamento.id, 'cancelado')} disabled={ocupado} className="btn btn-secundario flex-1 px-2 text-perigo">
                         Cancelar
                     </button>
                 </div>
