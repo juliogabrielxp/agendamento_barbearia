@@ -42,7 +42,10 @@ final class ListarHorariosDisponiveisUseCase
             return [];
         }
 
-        $ocupados = $this->repositorio->buscarPorProfissionalEData($input->profissionalId, $input->data);
+        $ocupados = array_filter(
+            $this->repositorio->buscarPorProfissionalEData($input->profissionalId, $input->data),
+            fn (Agendamento $ocupado) => $input->ignorarAgendamentoId === null || $ocupado->id() !== $input->ignorarAgendamentoId
+        );
         $agora = $this->relogio->agora();
         $inicioDoDia = $input->data->setTime(0, 0);
         $bloqueios = $this->bloqueios->buscarDoProfissionalNoPeriodo(

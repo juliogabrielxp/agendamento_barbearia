@@ -46,16 +46,7 @@ class EloquentAgendamentoRepository implements AgendamentoRepositoryInterface
             ->whereBetween('inicio', [$inicioDoDia, $fimDoDia])
             ->get();
 
-        return $registros->map(function (AgendamentoModel $registro) {
-            return new Agendamento(
-                profissionalId: $registro->profissional_id,
-                clienteId: $registro->cliente_id,
-                servicoId: $registro->servico_id,
-                inicio: new DateTimeImmutable($registro->inicio->format('Y-m-d H:i:s')),
-                // A duração reservada, não a do cadastro atual do serviço (que a dona pode mudar)
-                duracaoEmMinutos: $registro->duracao_em_minutos
-            );
-        })->all();
+        return $registros->map(fn (AgendamentoModel $registro) => $this->paraDominio($registro))->all();
     }
 
     public function buscarAtivosDosProfissionaisNoPeriodo(array $profissionaisIds, DateTimeImmutable $de, DateTimeImmutable $ate): array
@@ -120,11 +111,17 @@ class EloquentAgendamentoRepository implements AgendamentoRepositoryInterface
             clienteId: $registro->cliente_id,
             servicoId: $registro->servico_id,
             inicio: new DateTimeImmutable($registro->inicio->format('Y-m-d H:i:s')),
+            // A duração reservada, não a do cadastro atual do serviço (que a dona pode mudar)
             duracaoEmMinutos: $registro->duracao_em_minutos,
             id: $registro->id,
             status: $registro->status,
             preco: $registro->preco,
         );
+    }
+
+    public function atualizarInicio(int $agendamentoId, DateTimeImmutable $inicio): void
+    {
+        AgendamentoModel::where('id', $agendamentoId)->update(['inicio' => $inicio->format('Y-m-d H:i:s')]);
     }
 
     public function atualizarStatus(int $agendamentoId, string $status): void

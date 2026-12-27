@@ -20,7 +20,7 @@ interface AgendamentoRepositoryInterface
 
     public function profissionalRealizaServico(int $profissionalId, int $servicoId): bool;
 
-    /** Agendamentos que ocupam a agenda no dia (cancelados não entram) */
+    /** Agendamentos que ocupam a agenda no dia (cancelados não entram), com o id */
     public function buscarPorProfissionalEData(int $profissionalId, \DateTimeImmutable $data): array;
 
     /**
@@ -41,6 +41,8 @@ interface AgendamentoRepositoryInterface
     public function buscarPorIdTravando(int $agendamentoId): ?Agendamento;
 
     public function salvar(Agendamento $agendamento): void;
+
+    public function atualizarInicio(int $agendamentoId, \DateTimeImmutable $inicio): void;
 
     public function atualizarStatus(int $agendamentoId, string $status): void;
 

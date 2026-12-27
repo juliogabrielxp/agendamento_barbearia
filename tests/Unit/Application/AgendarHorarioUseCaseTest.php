@@ -6,6 +6,7 @@ namespace Tests\Unit\Application;
 
 use App\Application\UseCases\AgendarHorarioInput;
 use App\Application\UseCases\AgendarHorarioUseCase;
+use App\Application\UseCases\VerificadorDeHorario;
 use App\Domain\Agendamento;
 use App\Domain\BloqueioDeAgenda;
 use App\Domain\Contracts\AgendamentoRepositoryInterface;
@@ -34,7 +35,7 @@ class AgendarHorarioUseCaseTest extends TestCase
                 $this->chamadas[] = 'salvar';
             });
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra());
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), new VerificadorDeHorario($repositorio, $this->bloqueiosQueRegistra()));
 
         // Act
         $useCase->executar($this->input('2026-08-10 10:00'));
@@ -62,7 +63,7 @@ class AgendarHorarioUseCaseTest extends TestCase
         $repositorio->expects($this->never())
             ->method('salvar');
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra());
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), new VerificadorDeHorario($repositorio, $this->bloqueiosQueRegistra()));
 
         // Assert
         $this->expectException(ConflitoDeHorarioException::class);
@@ -79,7 +80,7 @@ class AgendarHorarioUseCaseTest extends TestCase
             ->method('salvar')
             ->with($this->callback(fn (Agendamento $agendamento) => $agendamento->status() === 'pendente'));
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra());
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), new VerificadorDeHorario($repositorio, $this->bloqueiosQueRegistra()));
 
         $agendamento = $useCase->executar($this->input('2026-08-10 10:00', requerConfirmacao: true));
 
@@ -94,7 +95,7 @@ class AgendarHorarioUseCaseTest extends TestCase
             ->method('salvar')
             ->with($this->callback(fn (Agendamento $agendamento) => $agendamento->status() === 'confirmado'));
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra());
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), new VerificadorDeHorario($repositorio, $this->bloqueiosQueRegistra()));
 
         $this->assertSame('confirmado', $useCase->executar($this->input('2026-08-10 10:00'))->status());
     }
@@ -106,7 +107,7 @@ class AgendarHorarioUseCaseTest extends TestCase
 
         $repositorio->expects($this->never())->method('salvar');
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra());
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), new VerificadorDeHorario($repositorio, $this->bloqueiosQueRegistra()));
 
         $this->expectException(AgendamentoInvalidoException::class);
         $this->expectExceptionMessage('não atende nesse dia');
@@ -125,7 +126,7 @@ class AgendarHorarioUseCaseTest extends TestCase
         $repositorio = $this->repositorioQueRegistra(agendamentosDoDia: []);
         $repositorio->expects($this->never())->method('salvar');
 
-        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), $this->bloqueiosQueRegistra([$folga]));
+        $useCase = new AgendarHorarioUseCase($repositorio, $this->transacaoQueRegistra(), $this->relogioParado(), new VerificadorDeHorario($repositorio, $this->bloqueiosQueRegistra([$folga])));
 
         try {
             $useCase->executar($this->input('2026-08-10 10:00'));

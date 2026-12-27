@@ -16,6 +16,8 @@ final class ListarHorariosDisponiveisInput
         public readonly bool $podeAtravessarIntervalo,
         public readonly DateTimeImmutable $data,
         // Quem chama já tem o estabelecimento carregado: evita reler profissional e estabelecimento
-        public readonly Expediente $expediente
+        public readonly Expediente $expediente,
+        // Remarcação: a reserva atual não ocupa a agenda contra ela mesma
+        public readonly ?int $ignorarAgendamentoId = null,
     ) {}
 }

@@ -53,6 +53,9 @@ Route::middleware(['auth:sanctum', 'estabelecimento'])->group(function () {
 
     Route::patch('/agenda/{id}/status', [AgendaController::class, 'atualizarStatus']);
 
+    Route::get('/agenda/{id}/horarios', [AgendaController::class, 'horariosParaRemarcar'])->whereNumber('id');
+    Route::patch('/agenda/{id}/horario', [AgendaController::class, 'remarcar'])->whereNumber('id');
+
     Route::get('/perfil-estabelecimento', [EstabelecimentoPerfilController::class, 'show']);
 
     Route::put('/perfil-estabelecimento', [EstabelecimentoPerfilController::class, 'update']);

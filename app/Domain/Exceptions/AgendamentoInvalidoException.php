@@ -38,6 +38,16 @@ class AgendamentoInvalidoException extends DomainException
         return new self('Profissional não encontrado.');
     }
 
+    public static function agendamentoInexistente(): self
+    {
+        return new self('Agendamento não encontrado.');
+    }
+
+    public static function naoPodeSerRemarcado(): self
+    {
+        return new self('Só dá para remarcar um agendamento pendente ou confirmado.');
+    }
+
     public static function servicoInexistente(): self
     {
         return new self('Serviço não encontrado neste estabelecimento.');
