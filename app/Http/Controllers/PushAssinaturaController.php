@@ -26,6 +26,7 @@ class PushAssinaturaController extends Controller
         $endpointHash = hash('sha256', $dados['endpoint']);
         $valores = [
             'user_id' => $request->user()->id,
+            'estabelecimento_id' => $this->estabelecimento($request)->id,
             'endpoint' => $dados['endpoint'],
             'p256dh' => $dados['keys']['p256dh'],
             'auth' => $dados['keys']['auth'],
@@ -53,6 +54,22 @@ class PushAssinaturaController extends Controller
         $existente->update($valores);
 
         return response()->json(null, 201);
+    }
+
+    /**
+     * Diz se este aparelho avisa a conta logada. O navegador só sabe que existe uma assinatura,
+     * que pode ser de outra conta que entrou antes no mesmo aparelho.
+     */
+    public function consultar(Request $request): JsonResponse
+    {
+        $dados = $request->validate(['endpoint' => 'required|url|max:2000']);
+
+        $ativa = PushSubscriptionModel::where('user_id', $request->user()->id)
+            ->where('estabelecimento_id', $this->estabelecimento($request)->id)
+            ->where('endpoint_hash', hash('sha256', $dados['endpoint']))
+            ->exists();
+
+        return response()->json(['ativa' => $ativa]);
     }
 
     public function destroy(Request $request): JsonResponse

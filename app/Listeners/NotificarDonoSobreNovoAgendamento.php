@@ -46,7 +46,8 @@ final class NotificarDonoSobreNovoAgendamento
                     $inicio->format('d/m'),
                     $inicio->format('H:i')
                 ),
-                '/app/painel'
+                '/app/painel',
+                (int) $profissional->estabelecimento_id
             );
         } catch (Throwable $e) {
             report($e);

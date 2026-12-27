@@ -1,22 +1,39 @@
+import { useState } from 'react';
 import { Bell, BellOff } from 'lucide-react';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 
 const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-const DESCRICOES = {
-    bloqueado: 'Bloqueadas neste navegador. Libere nas configurações do site.',
-};
+// A dona já sabe do que se trata; o cliente precisa saber o que ganha
+const CONVITE_DO_CLIENTE = 'Lembrete na véspera e aviso se o seu horário mudar.';
 
-export default function AtivarNotificacoes() {
+// convite: só aparece para quem ainda pode ativar; quem já ativou não precisa ver o cartão
+export default function AtivarNotificacoes({ publico = 'dona', convite = false }) {
     const { estado, erro, ativar, desativar } = usePushNotifications();
+    const [tocouEmAtivar, setTocouEmAtivar] = useState(false);
+    // A primeira ativação do navegador pode levar vários segundos
+    const [ativando, setAtivando] = useState(false);
 
     if (estado === 'carregando') return null;
+
+    const podeAtivar = estado === 'inativo' || (estado === 'nao-suportado' && ehIOS);
+    // Depois do toque o cartão fica, para mostrar o resultado em vez de sumir
+    if (convite && !podeAtivar && !tocouEmAtivar) return null;
+
+    async function handleAtivar() {
+        setTocouEmAtivar(true);
+        setAtivando(true);
+        await ativar();
+        setAtivando(false);
+    }
 
     const descricao = estado === 'nao-suportado'
         ? (ehIOS
             ? 'No iPhone: Compartilhar › Adicionar à Tela de Início, e abra por lá.'
             : 'Sem suporte neste navegador.')
-        : DESCRICOES[estado];
+        : estado === 'bloqueado'
+            ? 'Bloqueadas neste navegador. Libere nas configurações do site.'
+            : publico === 'cliente' && CONVITE_DO_CLIENTE;
 
     return (
         <div className="cartao p-4">
@@ -35,10 +52,11 @@ export default function AtivarNotificacoes() {
 
             {estado === 'inativo' && (
                 <button
-                    onClick={ativar}
+                    onClick={handleAtivar}
+                    disabled={ativando}
                     className="btn btn-primario mt-4 w-full"
                 >
-                    Ativar
+                    {ativando ? 'Ativando…' : 'Ativar'}
                 </button>
             )}
 

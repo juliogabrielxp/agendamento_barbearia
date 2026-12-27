@@ -77,7 +77,7 @@ class PushAssinaturaTest extends TestCase
         ['usuario' => $invasor] = $this->criarCliente('invasor@email.com');
 
         // A dona registra o aparelho logo depois de a requisição do invasor ver que ele não existia
-        $this->gravarNoMeio($minha['dono']->id, 'segredo-do-aparelho');
+        $this->gravarNoMeio($minha, 'segredo-do-aparelho');
 
         $this->actingAs($invasor)
             ->postJson('/api/push/assinaturas', $this->assinatura('segredo-inventado'))
@@ -94,7 +94,7 @@ class PushAssinaturaTest extends TestCase
     {
         $minha = $this->criarEstabelecimento('dona@estudio.com');
 
-        $this->gravarNoMeio($minha['dono']->id, 'segredo-do-aparelho');
+        $this->gravarNoMeio($minha, 'segredo-do-aparelho');
 
         $this->actingAs($minha['dono'])
             ->postJson('/api/push/assinaturas', $this->assinatura('segredo-do-aparelho'))
@@ -131,6 +131,39 @@ class PushAssinaturaTest extends TestCase
         $this->assertDatabaseHas('push_subscriptions', ['user_id' => $minha['dono']->id]);
     }
 
+    public function test_assinatura_guarda_o_estabelecimento_do_host(): void
+    {
+        $this->criarEstabelecimento('dona@estudio.com');
+        $outro = $this->criarEstabelecimento('dona@salao.com');
+        ['usuario' => $cliente] = $this->criarCliente('maria@email.com');
+
+        $this->noHost($outro['estabelecimento']->dominio)->actingAs($cliente)
+            ->postJson('/api/push/assinaturas', $this->assinatura('segredo-do-aparelho'))
+            ->assertCreated();
+
+        $this->assertDatabaseHas('push_subscriptions', [
+            'user_id' => $cliente->id,
+            'estabelecimento_id' => $outro['estabelecimento']->id,
+        ]);
+    }
+
+    public function test_consulta_so_diz_ativa_para_a_conta_que_registrou_o_aparelho(): void
+    {
+        $minha = $this->criarEstabelecimento('dona@estudio.com');
+        ['usuario' => $cliente] = $this->criarCliente('maria@email.com');
+        $consulta = ['endpoint' => self::ENDPOINT];
+
+        $this->postJson('/api/push/assinaturas/consulta', $consulta)->assertUnauthorized();
+
+        $this->actingAs($minha['dono'])
+            ->postJson('/api/push/assinaturas', $this->assinatura('segredo-do-aparelho'))
+            ->assertCreated();
+
+        $this->postJson('/api/push/assinaturas/consulta', $consulta)->assertOk()->assertExactJson(['ativa' => true]);
+        $this->actingAs($cliente)
+            ->postJson('/api/push/assinaturas/consulta', $consulta)->assertOk()->assertExactJson(['ativa' => false]);
+    }
+
     public function test_chave_publica_exige_login(): void
     {
         $this->criarEstabelecimento('dona@estudio.com');
@@ -139,17 +172,18 @@ class PushAssinaturaTest extends TestCase
     }
 
     /** Simula outra requisição gravando o mesmo aparelho logo depois da primeira leitura */
-    private function gravarNoMeio(int $userId, string $auth): void
+    private function gravarNoMeio(array $estabelecimento, string $auth): void
     {
         $jaGravou = false;
-        DB::listen(function (QueryExecuted $query) use (&$jaGravou, $userId, $auth): void {
+        DB::listen(function (QueryExecuted $query) use (&$jaGravou, $estabelecimento, $auth): void {
             $sql = str_replace(['`', '"'], '', $query->sql);
             if ($jaGravou || ! str_starts_with($sql, 'select * from push_subscriptions where endpoint_hash')) {
                 return;
             }
             $jaGravou = true;
             PushSubscriptionModel::create([
-                'user_id' => $userId,
+                'user_id' => $estabelecimento['dono']->id,
+                'estabelecimento_id' => $estabelecimento['estabelecimento']->id,
                 'endpoint' => self::ENDPOINT,
                 'endpoint_hash' => hash('sha256', self::ENDPOINT),
                 'p256dh' => 'chave-publica-do-aparelho',

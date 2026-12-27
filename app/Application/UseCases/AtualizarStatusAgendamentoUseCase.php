@@ -19,7 +19,8 @@ final class AtualizarStatusAgendamentoUseCase
         private readonly TransacaoInterface $transacao
     ) {}
 
-    public function executar(int $agendamentoId, string $novoStatus): void
+    /** Devolve o status anterior, para quem chama saber se algo mudou e de onde veio */
+    public function executar(int $agendamentoId, string $novoStatus): string
     {
         if (! in_array($novoStatus, self::ACOES_VALIDAS, true)) {
             throw new InvalidArgumentException('Status inválido.');
@@ -27,12 +28,14 @@ final class AtualizarStatusAgendamentoUseCase
 
         // Ler, decidir e gravar com a linha travada: um cancelamento do cliente ao
         // mesmo tempo espera, em vez de cancelar o que acabou de ser concluído
-        $this->transacao->executar(function () use ($agendamentoId, $novoStatus): void {
+        return $this->transacao->executar(function () use ($agendamentoId, $novoStatus): string {
             $agendamento = $this->repositorio->buscarPorIdTravando($agendamentoId);
 
             if (! $agendamento) {
                 throw new DomainException('Agendamento não encontrado.');
             }
+
+            $statusAnterior = $agendamento->status();
 
             match ($novoStatus) {
                 'confirmado' => $agendamento->confirmar(),
@@ -41,6 +44,8 @@ final class AtualizarStatusAgendamentoUseCase
             };
 
             $this->repositorio->atualizarStatus($agendamentoId, $agendamento->status());
+
+            return $statusAnterior;
         });
     }
 }

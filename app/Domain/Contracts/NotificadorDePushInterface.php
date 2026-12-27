@@ -6,6 +6,9 @@ namespace App\Domain\Contracts;
 
 interface NotificadorDePushInterface
 {
-    /** Retorna quantos aparelhos do usuário receberam a notificação. */
-    public function enviarParaUsuario(int $userId, string $titulo, string $mensagem, string $url): int;
+    /**
+     * Envia só para os aparelhos que o usuário ativou no app desse estabelecimento.
+     * Retorna quantos receberam a notificação.
+     */
+    public function enviarParaUsuario(int $userId, string $titulo, string $mensagem, string $url, int $estabelecimentoId): int;
 }
