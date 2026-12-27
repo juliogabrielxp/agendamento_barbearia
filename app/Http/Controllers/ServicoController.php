@@ -32,7 +32,7 @@ final class ServicoController extends Controller
             $servico = ServicoModel::create([...$dados, 'estabelecimento_id' => $estabelecimento->id]);
 
             // Com uma profissional só, o serviço novo já é dela: sem isso ele
-            // ficaria fora da vitrine até a dona vinculá-lo na aba Profissionais.
+            // ficaria fora da vitrine até a dona vinculá-lo em Config > Profissionais.
             $profissionais = ProfissionalModel::where('estabelecimento_id', $estabelecimento->id)->get();
             if ($profissionais->count() === 1) {
                 $profissionais->first()->servicos()->attach($servico->id);

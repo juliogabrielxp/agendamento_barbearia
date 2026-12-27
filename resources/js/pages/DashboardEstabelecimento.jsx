@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import api from '../lib/api';
 import NavBar from '../components/NavBar';
 import ServicosTab from '../components/ServicosTab';
@@ -12,6 +13,28 @@ export default function DashboardEstabelecimento() {
     const [carregando, setCarregando] = useState(true);
     const [erro, setErro] = useState(false);
     const [abaAtiva, setAbaAtiva] = useState('agenda');
+    // Tela aberta por cima da aba ('folgas' ou 'profissionais'); voltar devolve à aba de onde ela veio
+    const [subtela, setSubtela] = useState(null);
+    // Dia que a dona via na Agenda ao abrir as folgas: vai preenchido e é restaurado na volta
+    const [dataDaAgenda, setDataDaAgenda] = useState(undefined);
+
+    function mudarAba(aba) {
+        setAbaAtiva(aba);
+        setSubtela(null);
+        setDataDaAgenda(undefined);
+        window.scrollTo({ top: 0 });
+    }
+
+    function abrirSubtela(tela, data) {
+        setSubtela(tela);
+        setDataDaAgenda(data);
+        window.scrollTo({ top: 0 });
+    }
+
+    function voltar() {
+        setSubtela(null);
+        window.scrollTo({ top: 0 });
+    }
 
     useEffect(() => {
         api.get('/api/me')
@@ -43,14 +66,23 @@ export default function DashboardEstabelecimento() {
                 </div>
             </header>
 
-            <NavBar abaAtiva={abaAtiva} onMudarAba={setAbaAtiva} />
+            <NavBar abaAtiva={abaAtiva} onMudarAba={mudarAba} />
 
             <main className="pt-22 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-10 px-4 md:pl-64 md:pr-8 max-w-2xl md:max-w-4xl">
-                {abaAtiva === 'servicos' && <ServicosTab />}
-                {abaAtiva === 'profissionais' && <ProfissionaisTab />}
-                {abaAtiva === 'agenda' && <AgendaTab />}
-                {abaAtiva === 'folgas' && <FolgasTab />}
-                {abaAtiva === 'configuracoes' && <ConfiguracoesTab />}
+                {subtela && (
+                    <button type="button" onClick={voltar} className="btn-texto gap-0.5 -ml-2 mb-2">
+                        <ChevronLeft size={20} />
+                        {abaAtiva === 'agenda' ? 'Agenda' : 'Config'}
+                    </button>
+                )}
+                {subtela === 'folgas' && <FolgasTab dataInicial={dataDaAgenda} />}
+                {subtela === 'profissionais' && <ProfissionaisTab />}
+
+                {!subtela && abaAtiva === 'agenda' && (
+                    <AgendaTab dataInicial={dataDaAgenda} onFecharDia={data => abrirSubtela('folgas', data)} />
+                )}
+                {!subtela && abaAtiva === 'servicos' && <ServicosTab />}
+                {!subtela && abaAtiva === 'configuracoes' && <ConfiguracoesTab onAbrir={tela => abrirSubtela(tela)} />}
             </main>
         </div>
     );
