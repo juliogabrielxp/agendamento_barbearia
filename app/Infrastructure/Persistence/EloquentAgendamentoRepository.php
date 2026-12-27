@@ -121,7 +121,11 @@ class EloquentAgendamentoRepository implements AgendamentoRepositoryInterface
 
     public function atualizarInicio(int $agendamentoId, DateTimeImmutable $inicio): void
     {
-        AgendamentoModel::where('id', $agendamentoId)->update(['inicio' => $inicio->format('Y-m-d H:i:s')]);
+        AgendamentoModel::where('id', $agendamentoId)->update([
+            'inicio' => $inicio->format('Y-m-d H:i:s'),
+            // O lembrete era do dia antigo: o novo dia ganha o seu
+            'lembrete_enviado_em' => null,
+        ]);
     }
 
     public function atualizarStatus(int $agendamentoId, string $status): void

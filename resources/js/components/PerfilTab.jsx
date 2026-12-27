@@ -1,3 +1,4 @@
+import AtivarNotificacoes from './AtivarNotificacoes';
 import LogoutButton from './LogoutButton';
 
 export default function PerfilTab({ usuario }) {
@@ -9,6 +10,10 @@ export default function PerfilTab({ usuario }) {
             <div>
                 <p className="titulo">{usuario.nome}</p>
                 <p className="text-base text-texto-2 mt-1 break-all">{usuario.email}</p>
+            </div>
+
+            <div className="w-full empty:hidden">
+                <AtivarNotificacoes publico="cliente" />
             </div>
 
             <div className="w-full border-t border-separador pt-2">

@@ -21,6 +21,7 @@ COLUNA agendamentos.created_at timestamp null default=<nenhum>
 COLUNA agendamentos.duracao_em_minutos int unsigned not-null default=<nenhum>
 COLUNA agendamentos.id bigint unsigned not-null default=<nenhum> auto_increment
 COLUNA agendamentos.inicio datetime not-null default=<nenhum>
+COLUNA agendamentos.lembrete_enviado_em datetime null default=<nenhum>
 COLUNA agendamentos.preco decimal(8,2) not-null default=<nenhum>
 COLUNA agendamentos.profissional_id bigint unsigned not-null default=<nenhum>
 COLUNA agendamentos.servico_id bigint unsigned not-null default=<nenhum>
@@ -127,6 +128,7 @@ COLUNA push_subscriptions.auth varchar(255) not-null default=<nenhum> utf8mb4_un
 COLUNA push_subscriptions.created_at timestamp null default=<nenhum>
 COLUNA push_subscriptions.endpoint text not-null default=<nenhum> utf8mb4_unicode_ci
 COLUNA push_subscriptions.endpoint_hash varchar(64) not-null default=<nenhum> utf8mb4_unicode_ci
+COLUNA push_subscriptions.estabelecimento_id bigint unsigned not-null default=<nenhum>
 COLUNA push_subscriptions.id bigint unsigned not-null default=<nenhum> auto_increment
 COLUNA push_subscriptions.p256dh varchar(255) not-null default=<nenhum> utf8mb4_unicode_ci
 COLUNA push_subscriptions.updated_at timestamp null default=<nenhum>
@@ -167,6 +169,7 @@ FK estabelecimentos.estabelecimentos_user_id_foreign (user_id) -> users delete=S
 FK profissionais.profissionais_estabelecimento_id_foreign (estabelecimento_id) -> estabelecimentos delete=CASCADE update=NO ACTION
 FK profissional_servico.profissional_servico_profissional_id_foreign (profissional_id) -> profissionais delete=CASCADE update=NO ACTION
 FK profissional_servico.profissional_servico_servico_id_foreign (servico_id) -> servicos delete=CASCADE update=NO ACTION
+FK push_subscriptions.push_subscriptions_estabelecimento_id_foreign (estabelecimento_id) -> estabelecimentos delete=CASCADE update=NO ACTION
 FK push_subscriptions.push_subscriptions_user_id_foreign (user_id) -> users delete=CASCADE update=NO ACTION
 FK servicos.servicos_estabelecimento_id_foreign (estabelecimento_id) -> estabelecimentos delete=CASCADE update=NO ACTION
 INDICE agendamentos.agendamentos_cliente_id_foreign (cliente_id)
@@ -208,6 +211,7 @@ INDICE profissional_servico.PRIMARY unique (profissional_id,servico_id)
 INDICE profissional_servico.profissional_servico_servico_id_foreign (servico_id)
 INDICE push_subscriptions.PRIMARY unique (id)
 INDICE push_subscriptions.push_subscriptions_endpoint_hash_unique unique (endpoint_hash)
+INDICE push_subscriptions.push_subscriptions_estabelecimento_id_foreign (estabelecimento_id)
 INDICE push_subscriptions.push_subscriptions_user_id_foreign (user_id)
 INDICE servicos.PRIMARY unique (id)
 INDICE servicos.servicos_estabelecimento_id_foreign (estabelecimento_id)

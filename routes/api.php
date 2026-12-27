@@ -68,5 +68,7 @@ Route::middleware(['auth:sanctum', 'estabelecimento'])->group(function () {
 
     Route::post('/push/assinaturas', [PushAssinaturaController::class, 'store']);
 
+    Route::post('/push/assinaturas/consulta', [PushAssinaturaController::class, 'consultar']);
+
     Route::delete('/push/assinaturas', [PushAssinaturaController::class, 'destroy']);
 });

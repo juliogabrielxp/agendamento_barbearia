@@ -28,7 +28,19 @@ export function usePushNotifications() {
 
         const registro = await navigator.serviceWorker.getRegistration();
         const assinatura = await registro?.pushManager.getSubscription();
-        setEstado(assinatura ? 'ativo' : 'inativo');
+
+        if (!assinatura) {
+            setEstado('inativo');
+            return;
+        }
+
+        // A assinatura do navegador pode ser de outra conta que entrou antes neste aparelho
+        try {
+            const { data } = await api.post('/api/push/assinaturas/consulta', { endpoint: assinatura.endpoint });
+            setEstado(data.ativa ? 'ativo' : 'inativo');
+        } catch {
+            setEstado('ativo');
+        }
     }, []);
 
     useEffect(() => {

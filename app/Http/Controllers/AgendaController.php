@@ -16,6 +16,8 @@ use App\Domain\Exceptions\AgendamentoInvalidoException;
 use App\Domain\Exceptions\ConflitoDeHorarioException;
 use App\Domain\Exceptions\TelefoneInvalidoException;
 use App\Domain\Telefone;
+use App\Events\AgendamentoAlteradoPelaDona;
+use App\Events\MudancaDeAgendamento;
 use App\Infrastructure\Persistence\Eloquent\AgendamentoModel;
 use App\Infrastructure\Persistence\Eloquent\ProfissionalModel;
 use App\Infrastructure\Persistence\Eloquent\ServicoModel;
@@ -127,9 +129,21 @@ class AgendaController extends Controller
         $agendamento = AgendamentoModel::whereIn('profissional_id', $profissionaisIds)->findOrFail($id);
 
         try {
-            $useCase->executar($id, $request->input('status'));
+            $statusAnterior = $useCase->executar($id, $request->input('status'));
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Concluir não avisa ninguém, e cancelar de novo o que já estava cancelado também não
+        $mudanca = match ([$statusAnterior, $request->input('status')]) {
+            ['pendente', 'confirmado'] => MudancaDeAgendamento::Confirmado,
+            ['pendente', 'cancelado'] => MudancaDeAgendamento::Recusado,
+            ['confirmado', 'cancelado'] => MudancaDeAgendamento::Cancelado,
+            default => null,
+        };
+
+        if ($mudanca !== null) {
+            AgendamentoAlteradoPelaDona::dispatch($agendamento->id, $mudanca);
         }
 
         return response()->json(['message' => 'Status atualizado com sucesso']);
@@ -167,17 +181,23 @@ class AgendaController extends Controller
 
         $agendamento = $this->agendamentoDaDona($request, $id);
 
+        $novoInicio = new DateTimeImmutable($dados['inicio']);
+
         try {
             $useCase->executar(new RemarcarAgendamentoInput(
                 agendamentoId: $agendamento->id,
                 profissionalId: $agendamento->profissional_id,
-                novoInicio: new DateTimeImmutable($dados['inicio']),
+                novoInicio: $novoInicio,
                 podeAtravessarIntervalo: $agendamento->servico->pode_atravessar_intervalo,
             ));
         } catch (ConflitoDeHorarioException $e) {
             return response()->json(['message' => $e->getMessage()], 409);
         } catch (AgendamentoInvalidoException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        if ($agendamento->inicio != $novoInicio) {
+            AgendamentoAlteradoPelaDona::dispatch($agendamento->id, MudancaDeAgendamento::Remarcado);
         }
 
         return response()->json(['message' => 'Horário remarcado']);
