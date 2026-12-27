@@ -21,9 +21,8 @@ function formatarDia(dataHora) {
     return `${semana} ${data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`;
 }
 
-export default function AgendaTab() {
-    const hoje = dataLocal();
-    const [data, setData] = useState(hoje);
+export default function AgendaTab({ dataInicial = dataLocal(), onFecharDia }) {
+    const [data, setData] = useState(dataInicial);
     const [agendamentos, setAgendamentos] = useState([]);
     const [pendentes, setPendentes] = useState([]);
     const [bloqueiosDoDia, setBloqueiosDoDia] = useState([]);
@@ -125,7 +124,12 @@ export default function AgendaTab() {
 
             <div className="cartao p-4 mb-6">
                 <label htmlFor="agenda-data" className="rotulo">Ver agenda do dia</label>
-                <input id="agenda-data" type="date" value={data} onChange={e => setData(e.target.value)} className="campo w-auto" />
+                <div className="flex flex-wrap items-center gap-x-4">
+                    <input id="agenda-data" type="date" value={data} onChange={e => setData(e.target.value)} className="campo w-auto" />
+                    {data >= dataLocal() && (
+                        <button type="button" onClick={() => onFecharDia(data)} className="btn-texto">Fechar este dia</button>
+                    )}
+                </div>
             </div>
 
             {bloqueiosDoDia.map(bloqueio => (

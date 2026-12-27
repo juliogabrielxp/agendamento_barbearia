@@ -11,10 +11,10 @@ function diaSeguinte(valor) {
 
 const FORM_VAZIO = { profissional_id: '', diaInteiro: true, data_inicio: '', data_fim: '', hora_inicio: '', hora_fim: '', motivo: '' };
 
-export default function FolgasTab() {
+export default function FolgasTab({ dataInicial = dataLocal() }) {
     const [bloqueios, setBloqueios] = useState([]);
     const [profissionais, setProfissionais] = useState([]);
-    const [form, setForm] = useState({ ...FORM_VAZIO, data_inicio: dataLocal(), data_fim: dataLocal() });
+    const [form, setForm] = useState({ ...FORM_VAZIO, data_inicio: dataInicial, data_fim: dataInicial });
     const [salvando, setSalvando] = useState(false);
     const [erro, setErro] = useState(null);
     // Agendamentos que já existiam no período criado: continuam marcados e a dona decide

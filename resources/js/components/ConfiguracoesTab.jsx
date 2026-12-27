@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
+import { CalendarOff, ChevronRight, Users } from 'lucide-react';
 import api from '../lib/api';
 import LogoutButton from './LogoutButton';
 import SeletorDeImagem from './SeletorDeImagem';
 import AtivarNotificacoes from './AtivarNotificacoes';
 import { DIAS_DA_SEMANA } from '../lib/formatar';
 
-export default function ConfiguracoesTab() {
+const ATALHOS = [
+    { id: 'folgas', titulo: 'Folgas e feriados', descricao: 'Feche a agenda num dia ou período', Icon: CalendarOff },
+    { id: 'profissionais', titulo: 'Profissionais', descricao: 'Quem atende e quais serviços faz', Icon: Users },
+];
+
+export default function ConfiguracoesTab({ onAbrir }) {
     const [form, setForm] = useState({ nome: '', telefone: '', email: '', endereco: '' });
     const [horario, setHorario] = useState({ hora_abertura: '', hora_fechamento: '', intervalo_inicio: '', intervalo_fim: '' });
     // ISO-8601: 1 = segunda ... 7 = domingo
@@ -116,6 +122,19 @@ export default function ConfiguracoesTab() {
 
     return (
         <div className="space-y-6">
+            <div className="cartao divide-y divide-separador">
+                {ATALHOS.map(({ id, titulo, descricao, Icon }) => (
+                    <button key={id} type="button" onClick={() => onAbrir(id)} className="w-full flex items-center gap-3 px-4 py-3 text-left cursor-pointer transition active:opacity-50">
+                        <Icon size={22} className="text-texto-2 shrink-0" />
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-base font-semibold text-texto">{titulo}</span>
+                            <span className="block text-sm text-texto-2">{descricao}</span>
+                        </span>
+                        <ChevronRight size={20} className="text-texto-2 shrink-0" />
+                    </button>
+                ))}
+            </div>
+
             <div className="cartao p-4">
                 <SeletorDeImagem
                     imagemAtualUrl={imagemUrl}
